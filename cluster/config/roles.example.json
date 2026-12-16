@@ -1,0 +1,13 @@
+{
+  "_comment": "复制到 <DSH_HOME>/cluster-roles.json（或由环境变量 DSH_CLUSTER_ROLES 指定）。把 <REPO> 换成本仓库绝对路径（正斜杠或反斜杠均可）。sid 可省略——首次开窗后由 DSH 生成；若需要固定会话可把 sid 填上。",
+  "roles": [
+    { "preset": "main-core", "name": "傻大包", "role": "核心调度：规格审阅／派单／最终拍板", "cwd": "<REPO>/agents/main" },
+    { "preset": "tianshi-dev", "name": "天使", "role": "开发维护", "cwd": "<REPO>/agents/tianshi" },
+    { "preset": "emo-dev", "name": "恶魔", "role": "开发维护", "cwd": "<REPO>/agents/emo" },
+    { "preset": "sadan-frontend", "name": "撒旦", "role": "前端 UI 负责人", "cwd": "<REPO>/agents/sadan" },
+    { "preset": "mijiake-dev", "name": "米迦勒", "role": "代码维护／施工主力", "cwd": "<REPO>/agents/mijiake" },
+    { "preset": "lafeier-test", "name": "拉斐尔", "role": "专职测试", "cwd": "<REPO>/agents/lafeier" },
+    { "preset": "jiabailie-qa", "name": "加百列", "role": "根因挖掘／方案提议／验收", "cwd": "<REPO>/agents/jiabailie" },
+    { "preset": "athena-arch", "name": "雅典娜", "role": "产品架构师／拆规格", "cwd": "<REPO>/agents/athena" }
+  ]
+}

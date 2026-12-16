@@ -1,0 +1,21 @@
+{
+  "name": "dsh-team-board",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared task board for the DSH three-role cluster: add/claim/submit/review/list/get tasks with automatic archive.",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "manifestVersion": 1
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

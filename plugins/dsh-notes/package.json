@@ -1,0 +1,21 @@
+{
+  "name": "dsh-notes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Per-role memory notes with shared read surface: daily (one per day, append), rootcause and acceptance archives.",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "manifestVersion": 1
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

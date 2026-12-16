@@ -1,0 +1,5 @@
+# dsh-agent-message bundle layer: insert the cross-agent messaging plugin.
+# Registers tools `send_to_agent` and `list_agents` into every agent's tool set.
+- insert:
+    - id: dsh-agent-message
+      name: dsh-agent-message

@@ -1,0 +1,5 @@
+# dsh-notes bundle layer: insert the per-role memory note plugin.
+# Registers tools write_note / get_latest / list_notes / search_notes.
+- insert:
+    - id: dsh-notes
+      name: dsh-notes

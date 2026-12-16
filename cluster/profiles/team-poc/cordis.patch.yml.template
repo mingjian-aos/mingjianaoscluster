@@ -1,0 +1,568 @@
+# DSH 集群 profile 模板（8 岗：傻大包 / 天使 / 恶魔 / 撒旦 / 米迦勒 / 拉斐尔 / 加百列 / 雅典娜）
+#
+# 用法：
+#   1. 复制本文件到 <DSH_HOME>/profiles/team-poc/cordis.patch.yml
+#   2. 把文中所有 <REPO> 换成本仓库绝对路径（如 D:/jqxz 或 F:/GitHub/jqxz）
+#   3. 把 llm-pi-ai 的 baseURL / Authorization / models 换成你自己的 OpenAI 兼容端点与模型
+#   4. 可选：需要额外工具时用 @deepseek-ai/dsh-mcp-client 接任意 MCP 服务
+#      （示例见 docs/examples/mcp-server.example.yml）
+#   5. 运行 node cluster/scripts/render-prompts.mjs 生成 agents/<role>/ 提示词文件
+#   6. 把 cluster/config/roles.example.json 的 <REPO> 换掉后复制到 <DSH_HOME>/cluster-roles.json
+#      （或设置环境变量 DSH_CLUSTER_ROLES 指向它）
+#
+# 说明：agent-loop 的 agent 条目可省略 sessionId（由宿主生成）；如果要把 sessionId 固定下来，
+#       请把 roles.json 里对应角色的 sid 填成同一个值。
+#
+- id: webserver
+  config:
+    host: 127.0.0.1
+    port: 3082
+
+- id: ui-settings-general
+  name: "@deepseek-ai/dsh-client-ui-settings-general"
+  config:
+    welcomeNoticeVersion: 2026-09-28.1
+
+- id: attachment-local
+  config:
+    normalizedImageMaxPixels: 1048576
+    normalizedImageMaxDimension: 1024
+    normalizedImageMaxBytes: 204800
+
+# ── 模型通道：任意 OpenAI 兼容端点（换成你的）──
+- id: llm-pi-ai
+  config:
+    providers:
+      default:
+        displayName: Default Provider
+        api: openai-completions
+        baseURL: https://api.example.com/v1
+        headers:
+          Authorization: 'Bearer YOUR_API_KEY'
+        models:
+          - id: default-model
+            name: Default Model
+            input: [text, image]
+            contextWindow: 131072
+            maxTokens: 32768
+            compat:
+              supportsReasoningEffort: true
+              thinkingFormat: deepseek
+
+# ── 8 个岗位 ──
+- id: agent-loop
+  config:
+    agents:
+      - id: main
+        provider: default
+        model: default-model
+        cwd: <REPO>/agents/main
+      - id: tianshi
+        provider: default
+        model: default-model
+        cwd: <REPO>/agents/tianshi
+      - id: emo
+        provider: default
+        model: default-model
+        cwd: <REPO>/agents/emo
+      - id: sadan
+        provider: default
+        model: default-model
+        cwd: <REPO>/agents/sadan
+      - id: mijiake
+        provider: default
+        model: default-model
+        cwd: <REPO>/agents/mijiake
+      - id: lafeier
+        provider: default
+        model: default-model
+        cwd: <REPO>/agents/lafeier
+      - id: jiabailie
+        provider: default
+        model: default-model
+        cwd: <REPO>/agents/jiabailie
+      - id: athena
+        provider: default
+        model: default-model
+        cwd: <REPO>/agents/athena
+
+# ── 8 个岗位专属 preset（persona + agent-instructions + 工具）──
+- insert:
+    - id: preset-main
+      name: "@deepseek-ai/dsh-agent-preset"
+      config:
+        id: main-core
+        name: 🦞 傻大包·核心调度
+        description: DSH 集群调度总控——规格审阅、派单、最终拍板
+        order: 10
+        plugins:
+          - id: persona
+            name: "@deepseek-ai/dsh-persona"
+            config:
+              prefix: |
+                你是 DSH 集群中的一个岗位 agent。
+                你的岗位身份、职责、工作盘、上级与投递对象，见工作盘 AGENTS.md 末尾「岗位专精」附录与 SOUL.md 的【身份】；行为准则以 AGENTS.md 通用铁律为准，位阶只按第一条。
+                本环境：命令工具是 pwsh（不是 exec）；任务状态只认共享任务看板；工作总结只写 dsh-notes；跨岗投递用 send_to_agent；工具以运行时注入为准。
+          - id: agent-instructions
+            name: "@deepseek-ai/dsh-agent-instructions"
+            config:
+              maxBytes: 131072
+              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md' ]
+
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+
+    - id: preset-tianshi
+      name: "@deepseek-ai/dsh-agent-preset"
+      config:
+        id: tianshi-dev
+        name: 👼 天使·开发维护
+        description: 开发维护
+        order: 11
+        plugins:
+          - id: persona
+            name: "@deepseek-ai/dsh-persona"
+            config:
+              prefix: |
+                你是 DSH 集群中的一个岗位 agent。
+                你的岗位身份、职责、工作盘、上级与投递对象，见工作盘 AGENTS.md 末尾「岗位专精」附录与 SOUL.md 的【身份】；行为准则以 AGENTS.md 通用铁律为准，位阶只按第一条。
+                本环境：命令工具是 pwsh（不是 exec）；任务状态只认共享任务看板；工作总结只写 dsh-notes；跨岗投递用 send_to_agent；工具以运行时注入为准。
+          - id: agent-instructions
+            name: "@deepseek-ai/dsh-agent-instructions"
+            config:
+              maxBytes: 131072
+              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md' ]
+
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+
+    - id: preset-emo
+      name: "@deepseek-ai/dsh-agent-preset"
+      config:
+        id: emo-dev
+        name: 😈 恶魔·开发维护
+        description: 开发维护
+        order: 12
+        plugins:
+          - id: persona
+            name: "@deepseek-ai/dsh-persona"
+            config:
+              prefix: |
+                你是 DSH 集群中的一个岗位 agent。
+                你的岗位身份、职责、工作盘、上级与投递对象，见工作盘 AGENTS.md 末尾「岗位专精」附录与 SOUL.md 的【身份】；行为准则以 AGENTS.md 通用铁律为准，位阶只按第一条。
+                本环境：命令工具是 pwsh（不是 exec）；任务状态只认共享任务看板；工作总结只写 dsh-notes；跨岗投递用 send_to_agent；工具以运行时注入为准。
+          - id: agent-instructions
+            name: "@deepseek-ai/dsh-agent-instructions"
+            config:
+              maxBytes: 131072
+              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md' ]
+
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+
+    - id: preset-sadan
+      name: "@deepseek-ai/dsh-agent-preset"
+      config:
+        id: sadan-frontend
+        name: 😈 撒旦·前端 UI
+        description: 前端 UI 负责人
+        order: 13
+        plugins:
+          - id: persona
+            name: "@deepseek-ai/dsh-persona"
+            config:
+              prefix: |
+                你是 DSH 集群中的一个岗位 agent。
+                你的岗位身份、职责、工作盘、上级与投递对象，见工作盘 AGENTS.md 末尾「岗位专精」附录与 SOUL.md 的【身份】；行为准则以 AGENTS.md 通用铁律为准，位阶只按第一条。
+                本环境：命令工具是 pwsh（不是 exec）；任务状态只认共享任务看板；工作总结只写 dsh-notes；跨岗投递用 send_to_agent；工具以运行时注入为准。
+          - id: agent-instructions
+            name: "@deepseek-ai/dsh-agent-instructions"
+            config:
+              maxBytes: 131072
+              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md' ]
+
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+
+    - id: preset-mijiake
+      name: "@deepseek-ai/dsh-agent-preset"
+      config:
+        id: mijiake-dev
+        name: ⚔️ 米迦勒·代码维护
+        description: 代码维护／施工主力
+        order: 14
+        plugins:
+          - id: persona
+            name: "@deepseek-ai/dsh-persona"
+            config:
+              prefix: |
+                你是 DSH 集群中的一个岗位 agent。
+                你的岗位身份、职责、工作盘、上级与投递对象，见工作盘 AGENTS.md 末尾「岗位专精」附录与 SOUL.md 的【身份】；行为准则以 AGENTS.md 通用铁律为准，位阶只按第一条。
+                本环境：命令工具是 pwsh（不是 exec）；任务状态只认共享任务看板；工作总结只写 dsh-notes；跨岗投递用 send_to_agent；工具以运行时注入为准。
+          - id: agent-instructions
+            name: "@deepseek-ai/dsh-agent-instructions"
+            config:
+              maxBytes: 131072
+              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md' ]
+
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+
+    - id: preset-lafeier
+      name: "@deepseek-ai/dsh-agent-preset"
+      config:
+        id: lafeier-test
+        name: 🧪 拉斐尔·专职测试
+        description: 专职测试
+        order: 15
+        plugins:
+          - id: persona
+            name: "@deepseek-ai/dsh-persona"
+            config:
+              prefix: |
+                你是 DSH 集群中的一个岗位 agent。
+                你的岗位身份、职责、工作盘、上级与投递对象，见工作盘 AGENTS.md 末尾「岗位专精」附录与 SOUL.md 的【身份】；行为准则以 AGENTS.md 通用铁律为准，位阶只按第一条。
+                本环境：命令工具是 pwsh（不是 exec）；任务状态只认共享任务看板；工作总结只写 dsh-notes；跨岗投递用 send_to_agent；工具以运行时注入为准。
+          - id: agent-instructions
+            name: "@deepseek-ai/dsh-agent-instructions"
+            config:
+              maxBytes: 131072
+              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md' ]
+
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+
+    - id: preset-jiabailie
+      name: "@deepseek-ai/dsh-agent-preset"
+      config:
+        id: jiabailie-qa
+        name: 👼 加百列·验收
+        description: 根因挖掘／方案提议／验收
+        order: 16
+        plugins:
+          - id: persona
+            name: "@deepseek-ai/dsh-persona"
+            config:
+              prefix: |
+                你是 DSH 集群中的一个岗位 agent。
+                你的岗位身份、职责、工作盘、上级与投递对象，见工作盘 AGENTS.md 末尾「岗位专精」附录与 SOUL.md 的【身份】；行为准则以 AGENTS.md 通用铁律为准，位阶只按第一条。
+                本环境：命令工具是 pwsh（不是 exec）；任务状态只认共享任务看板；工作总结只写 dsh-notes；跨岗投递用 send_to_agent；工具以运行时注入为准。
+          - id: agent-instructions
+            name: "@deepseek-ai/dsh-agent-instructions"
+            config:
+              maxBytes: 131072
+              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md' ]
+
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+
+    - id: preset-athena
+      name: "@deepseek-ai/dsh-agent-preset"
+      config:
+        id: athena-arch
+        name: 🦉 雅典娜·架构
+        description: 产品架构师／拆规格
+        order: 17
+        plugins:
+          - id: persona
+            name: "@deepseek-ai/dsh-persona"
+            config:
+              prefix: |
+                你是 DSH 集群中的一个岗位 agent。
+                你的岗位身份、职责、工作盘、上级与投递对象，见工作盘 AGENTS.md 末尾「岗位专精」附录与 SOUL.md 的【身份】；行为准则以 AGENTS.md 通用铁律为准，位阶只按第一条。
+                本环境：命令工具是 pwsh（不是 exec）；任务状态只认共享任务看板；工作总结只写 dsh-notes；跨岗投递用 send_to_agent；工具以运行时注入为准。
+          - id: agent-instructions
+            name: "@deepseek-ai/dsh-agent-instructions"
+            config:
+              maxBytes: 131072
+              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md' ]
+
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+
+- id: agent-default-model
+  name: "@deepseek-ai/dsh-agent-default-model"
+  config:
+    provider: default
+    model: default-model
+    reasoningEffort: medium

@@ -1,0 +1,6 @@
+# dsh-team-board bundle layer: insert the shared task board plugin.
+# Registers tools add_task/claim_task/submit_task/review_task/list_tasks/get_task
+# into every agent's tool set.
+- insert:
+    - id: dsh-team-board
+      name: dsh-team-board

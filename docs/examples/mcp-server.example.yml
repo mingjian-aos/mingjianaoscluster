@@ -1,0 +1,20 @@
+# 可选：接入任意 MCP 服务的示例
+# 用法：把本块粘到你的 profile cordis.patch.yml 顶层（与其它 `- id:` 项并列）即可。
+# 工具会以 `mcp__<serverName>__<tool>` 的形式暴露给 agent。
+- insert:
+    - id: mcp-example
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: example
+        transport: stdio
+        command: node
+        args:
+          - D:/path/to/your-mcp-server.js
+        env:
+          EXAMPLE_API_KEY: 'REPLACE_ME'
+        toolCallTimeoutMs: 90000
+        startupTimeoutMs: 120000
+        failOnStartupError: true
+        reconnect:
+          enabled: true
+          maxAttempts: 10
