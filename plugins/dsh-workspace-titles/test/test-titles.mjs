@@ -3,12 +3,12 @@ import { automaticTitle, resolveTitleFor, apply } from '../lib/index.js'
 
 const rules = [
   { segments: ['agents', 'main'], title: '🦞 傻大包·核心调度' },
-  { segments: ['agents', 'jiabailie'], title: '🧐 加百列·验收根因' },
+  { segments: ['agents', 'jiabailie'], title: '👼 加百列·验收' },
 ]
 
 // path suffix matching is slash- and case-insensitive
 assert.equal(resolveTitleFor('F:\\GitHub\\jqxz\\agents\\main', rules), '🦞 傻大包·核心调度')
-assert.equal(resolveTitleFor('/home/me/repo/agents/jiabailie/', rules), '🧐 加百列·验收根因')
+assert.equal(resolveTitleFor('/home/me/repo/agents/jiabailie/', rules), '👼 加百列·验收')
 assert.equal(resolveTitleFor('/home/me/agents/other', rules), undefined)
 assert.equal(automaticTitle('F:\\GitHub\\jqxz\\agents\\main'), 'main')
 assert.equal(automaticTitle('/home/me/repo/agents/main/'), 'main')

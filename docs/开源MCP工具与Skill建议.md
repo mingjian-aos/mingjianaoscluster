@@ -1,6 +1,6 @@
-# 没有明鉴工具时：开源 MCP 工具推荐 + 提示词优化 + SKILL 固化流程
+# 没有内部专用工具集时：开源 MCP 工具推荐 + 提示词优化 + SKILL 固化流程
 
-> 适用场景：把 jqxz 集群交给没有明鉴（MingJian）工具集的人用。
+> 适用场景：把 jqxz 集群交给没有内部专用工具集（自研代码检索/影响分析/静态审计等）的人用。
 > 原则：**提示词里只写「能力」，不写死工具名**；工具层用开源 MCP 顶上来，缺工具时明确报缺口，不许编造结果。
 > 配置文件：可直接复制的示例见 [`docs/examples/mcp-open-source-tools.example.yml`](examples/mcp-open-source-tools.example.yml)。
 
@@ -33,32 +33,31 @@
 ## 3 提示词优化建议
 
 ### 3.1 五条原则
-1. **写能力，不写死工具名**：把「用 `search_code`」「先 `diagnose`」改成「用已接入的代码检索工具」；
+1. **写能力，不写死工具名**：把「用某内部代码检索工具」「先调某内部诊断工具」改成「用已接入的代码检索工具」；
    工具名只在「能力 → 工具」映射表里出现，接口换了不用改规则正文。
 2. **不猜工具名**：明确要求 agent「先看当前工具清单里实际有哪些 `mcp__<server>__*` 工具，不存在就报缺口」。
 3. **缺工具是显式分支**：没有对应 MCP 时，允许低风险只读兜底（`read` / `glob` / `grep` / shell），但必须注明
    「因缺少 X 工具，以下为兜底取证」；禁止伪造工具输出、禁止静默降级后当作正式结论。
 4. **结论要可复验**：要求引用证据（`文件:行号` / 原始输出 / 复跑命令）；「修复后验证」必须独立复跑，不能只读代码下结论。
 5. **保留纪律、替换术语**：看板 / 笔记 / 跨岗投递 / 验收打回 / 恢复上下文这些 jqxz 自带插件的工具（`list_tasks`、
-   `write_note`、`send_to_agent` …）继续保留；只把明鉴专属工具名（`audit_code`、`impact_analysis`、`diagnose`、
-   `search_code`、`debug_*` …）换成能力句。
+   `write_note`、`send_to_agent` …）继续保留；只把内部专属工具名（静态审计、影响分析、诊断、代码检索、调试等自研工具名）换成能力句。
 
 ### 3.2 能力映射表（改写提示词时照着换）
 
-| 原明鉴工具/术语 | 换成能力句 | 开源工具侧对应 |
+| 原内部工具/术语 | 换成能力句 | 开源工具侧对应 |
 |:--|:--|:--|
-| `search_code` / 语义检索 | 代码检索（符号级） | Serena `find_symbol` / `find_referencing_symbols` / `search_for_pattern`；Wingbox 搜索工具 |
-| `impact_analysis` / `query_call_graph` / `call_relations` | 影响分析 / 调用链 | Wingbox `impact` / `find_callers` / `find_calls` / `find_callchain` |
+| 代码检索 / 语义检索类工具 | 代码检索（符号级） | Serena `find_symbol` / `find_referencing_symbols` / `search_for_pattern`；Wingbox 搜索工具 |
+| 影响分析 / 调用链类工具 | 影响分析 / 调用链 | Wingbox `impact` / `find_callers` / `find_calls` / `find_callchain` |
 | 数据流 / 污点 / 切片 | 数据流分析 | codebadger（CPGQL / taint / slice） |
-| `audit_code` / `scan_repo` / 安全扫描 | 静态分析（SAST） | Semgrep MCP |
+| 静态审计 / 安全扫描类工具 | 静态分析（SAST） | Semgrep MCP |
 | 修复前备份 / 恢复 | 安全备份 | restic-mcp（先备份、校验、演练恢复；生产写操作要人工确认） |
 | `list_tasks` / `write_note` / `send_to_agent` 等 | **保留**（jqxz 自带插件提供） | — |
 
 ### 3.3 改写示例
 
-改前（明鉴专用，换环境会失效）：
-> 排查先调 `diagnose`；写码前 `impact_analysis` + `call_relations(mode=tree)`；改完 `audit_code`；
-> 未调 `diagnose` 禁碰 `curl`/`grep`。
+改前（写死内部工具名，换环境会失效）：
+> 排查先调内部诊断工具；写码前做影响分析 + 调用链；改完做静态审计；
+> 未完成诊断禁碰 `curl`/`grep`。
 
 改后（能力句 + 缺口分支）：
 > 排查前先用已接入的代码检索/影响分析 MCP 工具定位（工具名以当前工具清单为准）；
@@ -67,7 +66,7 @@
 > 并在结论里标明兜底范围；禁止编造工具结果。
 
 ### 3.4 改提示词的流程
-读原文 → 按 3.2 把工具名换成能力句 → 检查是否残留明鉴专有工具名/内部路径 → 新开一个干净窗口冷启动 →
+读原文 → 按 3.2 把工具名换成能力句 → 检查是否残留内部专有工具名/内部路径 → 新开一个干净窗口冷启动 →
 观察 agent 是否先看工具清单、是否在缺工具时如实报缺口 → 用真实任务回放验收 → 把改动记进 `cluster/prompts/` 并跑
 `node cluster/scripts/render-prompts.mjs` 重新生成 `agents/<role>/`。
 
@@ -130,6 +129,6 @@ description: "（前置强制）修改代码前做影响面分析时先加载本
 - [ ] 5 个 MCP server 都出现在工具清单里，`serverName` 无冲突、启动日志无报错
 - [ ] 每类工具用一个真实小样本点一次，记录输出与耗时（确认真的可用，不是只有工具名）
 - [ ] 故意停掉一个 MCP，agent 会如实报缺口并走只读兜底，而不是编结果
-- [ ] 提示词里搜不到残留的明鉴专属工具名/内部盘符路径
+- [ ] 提示词里搜不到残留的内部专有工具名/内部盘符路径
 - [ ] 至少 1 个 skill 完成「起草 → 回放 → 挂载 → 固化」闭环
 - [ ] 备份恢复演练通过；密钥/令牌只在环境变量或凭据文件里

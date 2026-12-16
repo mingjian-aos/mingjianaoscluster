@@ -17,5 +17,8 @@
   },
   "engines": {
     "node": ">=22.19.0"
+  },
+  "scripts": {
+    "test": "node test/test-board.mjs && node test/test-claim-reject-archive.mjs && node test/test-submit-append.mjs"
   }
 }

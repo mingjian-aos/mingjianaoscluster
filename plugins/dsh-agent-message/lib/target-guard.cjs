@@ -3,7 +3,7 @@
 /**
  * target-guard.cjs — 跨岗投递的唯一判定源（CJS，无外部依赖）。
  *
- * 为什么存在（2026-11-23 跨岗投递加固）：
+ * 为什么存在（跨岗投递加固）：
  *  - `send_to_agent` 只认 sessionId，写错一个字符就静默投进没人看的会话；
  *  - 用 roster 逻辑名（`mijiake-dev-session`）投递时，若 sessions/ 下该 id 已无
  *    可恢复历史，host 会按该 id **新建**会话（packages/core/agent-loop/src/index.ts
@@ -11,7 +11,7 @@
  *    create(sessionId)），面板随即多出一个窗口，把用户眼前的窗口挤掉。
  *
  * 本文件被两处共用，保证口径只有一份：
- *  - tools/dispatch.cjs                 （解析 ACTIVE / 签发 ticket / 解锁）
+ *  - plugins/dsh-cluster-dispatch/bin/dispatch.cjs （解析 ACTIVE / 签发 ticket / 解锁）
  *  - lib/index.js                       （send_to_agent 的白名单与失败锁定）
  *
  * 口径：ACTIVE = workspace.json 已登记 ∩ 会话文件真实存在 ∩ size ≥ 4096 ∩ mtime 最新。
@@ -114,7 +114,7 @@ function isLogicalName(value) {
   return LOGICAL_NAME_RE.test(s)
 }
 
-/** DSH 主目录：run.py 导出 DSH_HOME；退化为 cwd/.dsh。 */
+/** DSH 主目录：run.mjs 导出 DSH_HOME；退化为 ~/.dsh。 */
 function resolveHome(home) {
   if (typeof home === 'string' && home !== '') return home
   if (typeof process.env.DSH_HOME === 'string' && process.env.DSH_HOME !== '') return process.env.DSH_HOME
@@ -133,7 +133,7 @@ function roleNameOfPath(p) {
   return seg
 }
 
-/** sessions/<projDir> → 工程路径（与 run.py / dispatch.cjs 一致）。 */
+/** sessions/<projDir> → 工程路径（与 run.mjs / dispatch.cjs 一致；当前仅按 Windows 盘符解码）。 */
 function decodeProjDir(name) {
   const core = String(name).replace(/^--/, '').replace(/--$/, '')
   const parts = core.split('-')

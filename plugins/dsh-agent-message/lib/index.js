@@ -34,7 +34,7 @@ const SESSION_ID_PATTERN = /^[A-Za-z0-9_.:-]{1,200}$/
 const DISPATCH_CMD = process.env.DSH_CLUSTER_DISPATCH
   ?? `node "${join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'dsh-cluster-dispatch', 'bin', 'dispatch.cjs')}"`
 
-/* 件3（2026-11-21）：降级路径的两道单飞闸门。
+/* 降级路径的两道单飞闸门。
  * 连清多窗时每个失败请求都会落到「写待办 + 退出宿主」：旧实现各自
  * read-modify-write 同一个 `_pending-ops.json`（后写覆盖前写 → 丢任务），
  * 又各自 setTimeout(exit)（多次 exit(0) 竞争 → 宿主被掐成半死）。
@@ -155,7 +155,7 @@ const ROLE_BY_CWD = new Map(
  *   ① 注册岗（ROLE_META 命中）        → 傻大包（核心调度）
  *   ② 同盘手开窗口（cwd 命中工作盘）  → 傻大包（核心调度·新窗口）
  *   ③ 都没有                          → 未登记会话（session-xxxx）
- * 2026-11-20 操作员指令：消息头必须写人和岗位，不许只写 sessionId。
+ * 设计约束：消息头必须写人和岗位，不许只写 sessionId。
  */
 function resolveAgentLabel(agentsApi, sessionId) {
   const id = typeof sessionId === 'string' ? sessionId : ''
@@ -218,7 +218,7 @@ function presetForAgent(agent) {
 }
 
 /** Stable message source identifying the sending agent.
- * 2026-11-20 操作员指令：消息要看得出「是谁说的」，所以来源里带上已解析的显示名
+ * 设计约束：消息要看得出「是谁说的」，所以来源里带上已解析的显示名
  * （`senderLabel`），前端座位据此在气泡上方显示「来自 傻大包（核心调度）」。
  * 保留 `sender`（sessionId）作稳定标识，老读者不受影响。 */
 function senderSource(senderId, senderLabel) {
@@ -386,7 +386,7 @@ async function clearLiveSession(ctx, sessionId) {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
- * 清空上下文三选项闭环（2026-12-16 需求）
+ * 清空上下文三选项闭环
  *   轻量保存 / 重点保存 → 同一 session 自发一轮真实保存回合（write_note(daily)
  *   + 覆盖 HANDOFF.md）→ 核验通过才 session/reset 清空 → 自动注入恢复提示
  *   （固定白名单四件：AGENTS / SOUL / HANDOFF / list_tasks）→ 正常回复待命。
@@ -594,7 +594,7 @@ async function saveAndClear(ctx, sessionId, mode, home) {
   }
 }
 
-/** Default home; run.py exports DSH_HOME for every panel launch. */
+/** Default home; run.mjs exports DSH_HOME for every panel launch. */
 function dshHome() {
   return process.env.DSH_HOME ?? join(homedir(), '.dsh')
 }
@@ -648,7 +648,7 @@ async function lazyResumeAgent(ctx, targetId, roleKey) {
 export function apply(ctx) {
   // Bind each configured role agent to its专属 preset (persona = role system prompt).
   // select() only works before the session's first turn; do it on agent/created.
-  // 2026-11-19 补丁：面板重启后会话已开过轮（lastTurn>0），select() 会抛
+  // 面板重启后会话已开过轮（lastTurn>0），select() 会抛
   // agent-preset/locked，导致 persona/工具整层丢失。此时改用 mount() 把同一
   // preset 重新挂载到新建的 agent ctx 上（不写 agent-preset/selected 事件，
   // 因为会话头里记录的 preset 没变，只是恢复组合）。
@@ -757,7 +757,7 @@ export function apply(ctx) {
         error.code = 'TARGET_NO_LIVE_AGENT'
         throw error
       }
-      // 忙态闸门（操作员刻意设计，2026-11-19 复核保留）：对方非 idle 一律拒发，
+      // 忙态闸门（设计约束）：对方非 idle 一律拒发，
       // 消息不进 inbox。拒发是提醒不是故障——先 list_agents 看谁空闲，记为待发，
       // 等对方空闲再发一次；不许连续重试轰炸。
       // Agent.status 是字符串 'idle' | 'running'（不是对象），maintenance 也归 idle。
@@ -939,7 +939,7 @@ export function apply(ctx) {
           respond(res, 200, { ok: true, reset: true, message: '上下文已清空' })
         } catch (error) {
           // reset 失败时回退到「写待办 + 重启」旧路径，清空仍可用。
-          // 件3：串行追加 + 单飞退出（多窗并发不再互相覆盖任务、不再抢 exit）。
+          // 串行追加 + 单飞退出（多窗并发不再互相覆盖任务、不再抢 exit）。
           await appendPendingOp(home, {
             action: 'clear',
             sessionId,

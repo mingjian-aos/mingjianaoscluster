@@ -2,6 +2,8 @@
 
 [English](README.md) | 中文
 
+> **本目录说明（jqxz 修改版）**：本目录基于 [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness)（MIT，Copyright (c) 2026 DeepSeek）修改，仅做最小改动（构建修复、界面品牌文案改为「明鉴 AOS」等，详见 `../优化版功能报告.md` §2.6）；`LICENSE` 与版权声明原样保留。本仓非 DeepSeek 官方发布，与 DeepSeek 无隶属或背书关系。以下为上游原文。
+
 DeepSeek Harness（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架）。
 
 它构建于**一切皆插件**的架构之上，由 [Cordis](https://github.com/cordiverse/cordis) 驱动，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)。

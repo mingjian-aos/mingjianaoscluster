@@ -1,18 +1,18 @@
 /**
  * dispatch.cjs — 派单三合一：解析活跃会话 → 给出待发 id → 送达自证
  *
- * 为什么存在：2026-11-19 事故——派单照抄 AGENTS.md 里写死的 `mijiake-dev-session`，
+ * 为什么存在：派单若照抄 AGENTS.md 里写死的逻辑名（如 `mijiake-dev-session`），
  * 而面板早已换成新会话 id，老 id 被删成僵尸，`send_to_agent` 仍返回 ok，
  * 消息落进没人看的会话，对方"没收到"。凡"跨岗寻址用 sessionId"的写法都会复发。
  * 本脚本把寻址锚到「工作盘（岗位）」上，id 只在运行时解析。
  *
- * 为什么加空壳过滤（2026-11-22）：清上下文/重启后 preset 会话会被
+ * 为什么加空壳过滤：清上下文/重启后 preset 会话会被
  * 落成极小的空壳文件（实测 394–2,639 B；真窗口 112–857 KB），而它的 mtime 最新 ——
  * 纯 mtime 排序会把空壳选成 ACTIVE，投递即拉起新会话，把用户眼前的窗口顶掉
- * （操作员：别自己找新窗口对话）。故 ACTIVE 只从 size ≥ MIN_SESSION_BYTES 的候选里选；
+ * （避免替用户拉起新窗口）。故 ACTIVE 只从 size ≥ MIN_SESSION_BYTES 的候选里选；
  * 全被过滤时报「空壳」并以 2 退出，绝不静默返回空 ACTIVE 让调用方去投。
  *
- * 2026-11-23 跨岗投递加固（与 dsh-agent-message 共用 lib/target-guard.cjs）：
+ * 跨岗投递加固（与 dsh-agent-message 共用 lib/target-guard.cjs）：
  *   - ACTIVE 解析、空壳阈值、会话扫描只剩一份口径（本文件不再自带副本）；
  *   - `--issue-ticket`：签一张 HMAC(role|sid|exp60s) 的 ticket，send_to_agent 可凭它投递；
  *   - 解析成功即解除该岗位的失败锁定（send_to_agent 失败后会锁岗位到失败 sid）；

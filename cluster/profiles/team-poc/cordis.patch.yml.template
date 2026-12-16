@@ -2,7 +2,8 @@
 #
 # 用法：
 #   1. 复制本文件到 <DSH_HOME>/profiles/team-poc/cordis.patch.yml
-#   2. 把文中所有 <REPO> 换成本仓库绝对路径（如 D:/jqxz 或 F:/GitHub/jqxz）
+#   2. 把文中所有 <REPO> 换成本仓库绝对路径，**用正斜杠**（如 D:/jqxz）；不要写单反斜杠
+#      （JSON 文件如 package.json.template / cluster-roles.json 里单反斜杠会导致解析失败，须用正斜杠或双反斜杠）
 #   3. 把 llm-pi-ai 的 baseURL / Authorization / models 换成你自己的 OpenAI 兼容端点与模型
 #   4. 可选：需要额外工具时用 @deepseek-ai/dsh-mcp-client 接任意 MCP 服务
 #      （示例见 docs/examples/mcp-server.example.yml）
@@ -18,9 +19,14 @@
     host: 127.0.0.1
     port: 3082
 
-# ── 默认权限：完全权限 ──
+# ── 默认权限：完全权限（危险：agent 可不经确认读写/删除本机任意文件、执行命令）──
 # 新会话默认 danger-full-access（文件系统不受沙箱限制）＋ approval never（不弹审批）。
-# 想收紧可在对话里用 /permission 切换；也可以改这里的 mode / policy。
+# 设计目的：避免多岗位协作时用户频繁切换权限/频繁点审批；这是默认值取舍而非强制。
+# 收紧/恢复途径（详见 安装调试指南.md §8.4）：
+#   A. 单会话：聊天框输入 /permission workspace-write（或 read-only），无需重启；
+#   B. 改默认：把这里 mode 改 workspace-write、policy 改 ask，重启 DSH；
+#   C. 全量恢复上游默认：改 deepseek-harness/packages/bundle/base/cordis.patch.yml 两处为 workspace-write。
+# ⚠️ 任何 agent 若要执行上述权限恢复/收紧/切换，必须先向用户说明影响并取得用户明确知情同意（见指南 §8.5）。
 - id: sandbox-policy
   config:
     mode: danger-full-access
@@ -56,6 +62,10 @@
             input: [text, image]
             contextWindow: 131072
             maxTokens: 32768
+            reasoningEfforts:
+              off: null
+              medium: medium
+              max: max
             compat:
               supportsReasoningEffort: true
               thinkingFormat: deepseek

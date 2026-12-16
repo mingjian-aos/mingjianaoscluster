@@ -2,7 +2,7 @@
  * Post-shutdown applier for destructive session operations.
  *
  * A live agent keeps its session log open, so Windows cannot move or rewrite it.
- * The panel therefore writes a job file and exits; run.py then invokes this
+ * The panel therefore writes a job file and exits; run.mjs then invokes this
  * script while nothing holds the files, and finally restarts the panel.
  *
  * Usage: node apply-ops.js <dshHome> <jobFile>

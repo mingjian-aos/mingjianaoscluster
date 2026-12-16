@@ -1,0 +1,12 @@
+# 根目录通用忽略（deepseek-harness 另有自己的 .gitignore）
+node_modules/
+*.db
+*.db-shm
+*.db-wal
+*.log
+.dsh/
+_pending-ops.json
+_pending-ops.result.json
+.dsh-launcher-url
+release/
+*.zip

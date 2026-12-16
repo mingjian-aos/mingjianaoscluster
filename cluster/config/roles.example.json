@@ -1,5 +1,5 @@
 {
-  "_comment": "复制到 <DSH_HOME>/cluster-roles.json（或由环境变量 DSH_CLUSTER_ROLES 指定）。把 <REPO> 换成本仓库绝对路径（正斜杠或反斜杠均可）。sid 可省略——首次开窗后由 DSH 生成；若需要固定会话可把 sid 填上。",
+  "_comment": "复制到 <DSH_HOME>/cluster-roles.json（或由环境变量 DSH_CLUSTER_ROLES 指定）。把 <REPO> 换成本仓库绝对路径，本文件是 JSON，必须用正斜杠（如 D:/jqxz）或双反斜杠；写单反斜杠会导致 JSON 解析失败。sid 可省略——首次开窗后由 DSH 生成；若需要固定会话可把 sid 填上。",
   "roles": [
     { "preset": "main-core", "name": "傻大包", "role": "核心调度：规格审阅／派单／最终拍板", "cwd": "<REPO>/agents/main" },
     { "preset": "tianshi-dev", "name": "天使", "role": "开发维护", "cwd": "<REPO>/agents/tianshi" },

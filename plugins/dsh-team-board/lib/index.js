@@ -11,7 +11,7 @@
  *   in_review   待验收 -> review reject  -> rejected
  *   rejected    打回   -> claim          -> in_progress (返工)
  *
- * Governance markers (2026-11-20 · 治理② 软冻结/撤销) —— 与状态机**正交**，不写 status：
+ * Governance markers（软冻结/撤销）—— 与状态机**正交**，不写 status：
  *   frozen_at    软冻结：置时间戳即从默认视图摘掉；解冻置 NULL 即原样回归（note/status/owner 逐字节不动）
  *               仅 pending 可冻结（in_progress/in_review 拒绝，防在途变孤岛）
  *   cancelled_at 撤销墓碑：不可逆，get_task 仍可查；cancel_reason 记原因；仅 pending 可撤销
@@ -54,7 +54,7 @@ const LEGAL = {
 const now = () => new Date().toISOString()
 const genId = () => `t-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 
-// ── 输出瘦身（2026-11-21）──────────────────────────────────
+// ── 输出瘦身 ──────────────────────────────────
 // 病根：append_note 曾回吐整条任务（note 全文 + 全部历史追加），大单 20–25KB/次，
 // 同一份内容被反复吃进上下文，集群同损。四条规矩：
 //   ① append_note 只回「状态信号」，不回 note（action_hint 替代「靠回显顺手发现状态变化」）；
@@ -157,7 +157,7 @@ function getDb() {
     // 用 PRAGMA 检查列是否存在，避免重复 ALTER 报错）
     const cols = db.prepare('PRAGMA table_info(tasks)').all().map((c) => c.name)
     if (!cols.includes('reviewer')) db.exec('ALTER TABLE tasks ADD COLUMN reviewer TEXT')
-    // 治理②（2026-11-20）：软冻结/撤销走正交列，status 一律不动（不放宽 CHECK、不重建表）
+    // 软冻结/撤销走正交列，status 一律不动（不放宽 CHECK、不重建表）
     if (!cols.includes('frozen_at')) db.exec('ALTER TABLE tasks ADD COLUMN frozen_at TEXT')
     if (!cols.includes('cancelled_at')) db.exec('ALTER TABLE tasks ADD COLUMN cancelled_at TEXT')
     if (!cols.includes('cancel_reason')) db.exec('ALTER TABLE tasks ADD COLUMN cancel_reason TEXT')
@@ -299,7 +299,7 @@ export function apply(ctx) {
     execute(args, exec) {
       const task = getTaskById(args.taskId)
       assertTask(task, args.taskId)
-      // 治理②：冻结/撤销是正交通道，不写 status；但认领若跨过它会把单变成「默认视图外 + 在途」的孤岛
+      // 冻结/撤销是正交通道，不写 status；但认领若跨过它会把单变成「默认视图外 + 在途」的孤岛
       if (task.frozen_at !== null) {
         throw new Error('claim_task: 任务已冻结，需先由调度岗 unfreeze_task 解冻后才能认领')
       }
@@ -311,7 +311,7 @@ export function apply(ctx) {
       }
       const ts = now()
       const owner = currentAgentId(exec)
-      // 打回理由不再凭空消失（2026-11-23）：认领前先把旧 reject_reason 原文存档进 note 尾部
+      // 打回理由不再凭空消失：认领前先把旧 reject_reason 原文存档进 note 尾部
       // （审计头与 submit_task/append_note 同构），再把 reject_reason 置 NULL——字段语义不变
       // （认领后无待处理理由）。没被打回的单不写空段，note 逐字节不动。
       const reason = typeof task.reject_reason === 'string' ? task.reject_reason : ''
@@ -339,7 +339,7 @@ export function apply(ctx) {
     name: 'submit_task',
     description:
       '交付一个在途(in_progress)任务，状态变为待验收(in_review)，交给验收岗验收。'
-      + '施工完成后用。note 是**追加**语义（2026-11-23 定）：传了就自动生成审计头「— [<当前agentId> @ <ISO时间戳>] —」并把「审计头 + 正文」尾追到原 note 后面，原 note 一字不改；未传/空串则 note 原样保留。'
+      + '施工完成后用。note 是**追加**语义：传了就自动生成审计头「— [<当前agentId> @ <ISO时间戳>] —」并把「审计头 + 正文」尾追到原 note 后面，原 note 一字不改；未传/空串则 note 原样保留。'
       + '单次 note 上限 6KB（长内容写文件，note 里放路径；更多分段用 append_note）。',
     parameters: {
       taskId: { type: 'string', required: true, description: '要交付的任务 id。' },
@@ -356,7 +356,7 @@ export function apply(ctx) {
         throw new Error(`submit_task: 任务当前状态 ${task.status} 不可交付（仅 in_progress 可交付）`)
       }
       const ts = now()
-      // note 是「追加」不是「替换」（2026-11-23 定）：整条替换会把审计链冲掉，
+      // note 是「追加」不是「替换」：整条替换会把审计链冲掉，
       // 生产上已发生 4 次（最近两次 27,786 B→256 B、43,389 B→1,600 B）。
       // 口径与 append_note 同构：
       //   非空 note  → 原 note 逐字节保留 + 尾追「审计头 + 正文」；

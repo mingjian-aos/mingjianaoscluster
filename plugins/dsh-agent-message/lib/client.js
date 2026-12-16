@@ -102,8 +102,7 @@ window.__ModuleLoader__.load({
 
     /** Wait for real readiness, then reload immediately; never reload into a blank shell. */
     const reloadWhenReady = async (title) => {
-      // 件3（2026-11-21）：判据要能看见「降级重启后确实走了
-      // 等就绪→刷新」这条路径，故留一条执行记录（浏览器 console）。
+      // 判据要能看见「降级重启后确实走了等就绪→刷新」这条路径，故留一条执行记录（浏览器 console）。
       console.info('[dsh-agent-message] reloadWhenReady start:', title)
       const overlay = showOverlay(title)
       const deadline = Date.now() + POLL_DEADLINE_MS
@@ -210,7 +209,7 @@ window.__ModuleLoader__.load({
     }
 
     /** 「谁说的」标记：同事消息在气泡上方显示来源，跟主人自己的输入区分开。
-     * 2026-11-20 操作员指令：对话里必须看得出哪一句是哪个岗说的、哪一句是他自己说的。 */
+     * 设计约束：对话里必须看得出哪一句是哪个岗说的、哪一句是用户自己说的。 */
     const MessageOrigin = (props) => {
       const matched = props === null || props === undefined ? undefined : props.matched
       if (matched === undefined || typeof matched.label !== 'string' || matched.label === '') return null
@@ -271,10 +270,9 @@ window.__ModuleLoader__.load({
                   saveBusy = true
                   const overlay = showOverlay('保存中…')
                   overlay.note('模型正在保存总结与交接（请勿关闭页面）…')
-                  // 件3（2026-11-21）：`run` 在宿主拒绝/网络错误/
-                  // 5xx 时是 throw，不是返回 ok:false。裸 await 会把异常丢进菜单框架 →
-                  // 既不报错也不执行 reloadWhenReady ⇒ 页面停在半死态。此处显式兜住，
-                  // 把失败变成用户看得见的一句话。
+                  // `run` 在宿主拒绝/网络错误/5xx 时是 throw，不是返回 ok:false。
+                  // 裸 await 会把异常丢进菜单框架 → 既不报错也不执行 reloadWhenReady
+                  // ⇒ 页面停在半死态。此处显式兜住，把失败变成用户看得见的一句话。
                   let result
                   try {
                     result = await run('clear', sessionId, { mode: choice })
@@ -324,7 +322,7 @@ window.__ModuleLoader__.load({
                 run: async () => {
                   const agreed = window.confirm(`确定删除「${title}」？此操作不可恢复。`)
                   if (!agreed) return
-                  // 件3 同因：删除也走同一个 `run`，同样必须兜住 throw。
+                  // 同因：删除也走同一个 `run`，同样必须兜住 throw。
                   let result
                   try {
                     result = await run('delete', sessionId)
