@@ -1,6 +1,8 @@
-# 明鉴 AOS（Mingjian AOS）· 多岗位 Agent 集群协作套件
+# 明鉴 AOS 多岗位 Agent 集群协作套件
 
-**一组模型 KEY，生成「中枢调度 + 常驻多岗」的 Agent 集群。** 基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH，MIT）构建的多岗位 Agent 集群协作套件，包含完整源码、插件、通用提示词模板与协作流程说明。明鉴 AOS 主页：[github.com/mingjian-aos](https://github.com/mingjian-aos)。
+**一组模型 KEY，生成「中枢调度 + 常驻多岗」的 Agent 集群。** 本仓库是明鉴 AOS 独立发布的「多岗位集群协作套件」，基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH，MIT）构建，包含完整源码、插件、通用提示词模板与协作流程说明，可单独安装使用。
+
+> **关于明鉴 AOS**：明鉴 AOS 是面向代码智能的 Agent 操作系统（工具总线 · 权限 · 任务 · 长期记忆 · 个人网关，内部模块 M1–M6）；**AOS 本体（网关、工具总线、记忆模块等核心）的代码不在本仓库，本仓库只是其独立公开的集群协作套件，不是 AOS 本体**。完整定位、开放边界与其他公开仓库见 [明鉴 AOS 主页](https://github.com/mingjian-aos)。
 
 ![明鉴 AOS 多岗位集群界面预览](docs/images/cluster-preview.jpg)
 
@@ -140,6 +142,7 @@ mingjianaoscluster/
 
 ## 相关仓库与文档
 
+- [明鉴 AOS 主页](https://github.com/mingjian-aos)：明鉴 AOS 的整体定位、M1–M6 模块、开放边界与全部公开仓库。
 - [dsh-callgraph](https://github.com/mingjian-aos/dsh-callgraph)：同一上游 DSH（0.2.2-rc.1）的 TypeScript 函数级调用图（研究预览，数据与方法），可作为理解本套件所依赖 DSH 内部实现与插件机制的参考。
 - [优化版功能报告.md](优化版功能报告.md)：相对原版 DSH 新增的功能清单与验证情况。
 - [协作流程说明.md](docs/协作流程说明.md)：任务看板状态机、跨岗投递与协作流程。
