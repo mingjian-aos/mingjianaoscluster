@@ -4,6 +4,8 @@
 > 📋 **相对原版 DSH 增加了哪些功能，见 [优化版功能报告.md](优化版功能报告.md)**。
 > 🖥️ **当前仅支持 Windows**（启动器、快捷方式脚本与岗位预设的命令工具均面向 Windows；macOS / Linux 未适配）。
 > ⚠️ **默认「完全权限 + 不弹审批」**（有意为之：避免使用时频繁切换权限/点审批）：agent 可无确认读写/删除本机任意文件、执行命令；任何 agent 若要恢复/收紧/切换权限，必须先征得用户知情同意。风险说明与恢复途径见 [安装调试指南.md §8](安装调试指南.md#8-完全权限默认值风险与恢复途径)。
+>
+> 🧭 **相关仓库**：[dsh-callgraph](https://github.com/mingjian-aos/dsh-callgraph) —— 同一上游 DSH（0.2.2-rc.1）的 TypeScript 函数级调用图（研究预览，数据与方法），可作为理解本套件所依赖 DSH 内部实现与插件机制的参考。
 
 **一组模型 KEY，生成「中枢调度 + 常驻多岗」的 Agent 集群。** 基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH，MIT）构建的多岗位 agent 集群协作套件，含源码、插件、通用提示词模板与协作流程说明。明鉴 AOS 主页：[github.com/mingjian-aos](https://github.com/mingjian-aos)（多岗位集群协作套件是其中一块）。本仓不是 DeepSeek 官方项目；上游来源、版权声明与修改清单见文末「许可」。
 
