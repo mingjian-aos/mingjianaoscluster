@@ -1,5 +1,5 @@
 /**
- * 离线校验：清空上下文三选项闭环（t-mxq0c3h0-eiku）宿主侧逻辑。
+ * 离线校验：清空上下文三选项闭环宿主侧逻辑。
  * 做法：把 index.js 当逻辑模块装载（stub defineTool/createUserMessage/installModelSelection），
  * 用假 ctx 注入 agents/sessionController/webServer，直接调用 ops 路由 handler，
  * 用一个模拟 agent 在 followup 时写 HANDOFF.md + dsh-notes.db 并发 turn/end 事件。

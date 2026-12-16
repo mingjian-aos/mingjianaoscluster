@@ -102,7 +102,7 @@ window.__ModuleLoader__.load({
 
     /** Wait for real readiness, then reload immediately; never reload into a blank shell. */
     const reloadWhenReady = async (title) => {
-      // 件3（2026-11-21 操作员 · t-mwq8j5l2-l2lx）：判据要能看见「降级重启后确实走了
+      // 件3（2026-11-21）：判据要能看见「降级重启后确实走了
       // 等就绪→刷新」这条路径，故留一条执行记录（浏览器 console）。
       console.info('[dsh-agent-message] reloadWhenReady start:', title)
       const overlay = showOverlay(title)
@@ -271,7 +271,7 @@ window.__ModuleLoader__.load({
                   saveBusy = true
                   const overlay = showOverlay('保存中…')
                   overlay.note('模型正在保存总结与交接（请勿关闭页面）…')
-                  // 件3（2026-11-21 操作员 · t-mwq8j5l2-l2lx）：`run` 在宿主拒绝/网络错误/
+                  // 件3（2026-11-21）：`run` 在宿主拒绝/网络错误/
                   // 5xx 时是 throw，不是返回 ok:false。裸 await 会把异常丢进菜单框架 →
                   // 既不报错也不执行 reloadWhenReady ⇒ 页面停在半死态。此处显式兜住，
                   // 把失败变成用户看得见的一句话。

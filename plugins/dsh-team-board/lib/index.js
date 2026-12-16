@@ -54,7 +54,7 @@ const LEGAL = {
 const now = () => new Date().toISOString()
 const genId = () => `t-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 
-// ── 输出瘦身（2026-11-21 · t-mwqeh4h9-07dx）──────────────────────────────────
+// ── 输出瘦身（2026-11-21）──────────────────────────────────
 // 病根：append_note 曾回吐整条任务（note 全文 + 全部历史追加），大单 20–25KB/次，
 // 同一份内容被反复吃进上下文，集群同损。四条规矩：
 //   ① append_note 只回「状态信号」，不回 note（action_hint 替代「靠回显顺手发现状态变化」）；

@@ -34,7 +34,7 @@ const SESSION_ID_PATTERN = /^[A-Za-z0-9_.:-]{1,200}$/
 const DISPATCH_CMD = process.env.DSH_CLUSTER_DISPATCH
   ?? `node "${join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'dsh-cluster-dispatch', 'bin', 'dispatch.cjs')}"`
 
-/* 件3（2026-11-21 操作员 · t-mwq8j5l2-l2lx）：降级路径的两道单飞闸门。
+/* 件3（2026-11-21）：降级路径的两道单飞闸门。
  * 连清多窗时每个失败请求都会落到「写待办 + 退出宿主」：旧实现各自
  * read-modify-write 同一个 `_pending-ops.json`（后写覆盖前写 → 丢任务），
  * 又各自 setTimeout(exit)（多次 exit(0) 竞争 → 宿主被掐成半死）。
@@ -386,7 +386,7 @@ async function clearLiveSession(ctx, sessionId) {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
- * 清空上下文三选项闭环（t-mxq0c3h0-eiku · 操作员 2026-12-16 18:45/18:47 需求）
+ * 清空上下文三选项闭环（2026-12-16 需求）
  *   轻量保存 / 重点保存 → 同一 session 自发一轮真实保存回合（write_note(daily)
  *   + 覆盖 HANDOFF.md）→ 核验通过才 session/reset 清空 → 自动注入恢复提示
  *   （固定白名单四件：AGENTS / SOUL / HANDOFF / list_tasks）→ 正常回复待命。
@@ -898,7 +898,7 @@ export function apply(ctx) {
       const home = dshHome()
       const live = ctx.agents.get(sessionId) !== undefined
 
-      // 清空上下文三选项（t-mxq0c3h0-eiku）：三选项只在会话空闲时弹（turn 中不弹）。
+      // 清空上下文三选项：三选项只在会话空闲时弹（turn 中不弹）。
       if (action === 'state') {
         const agent = ctx.agents.get(sessionId)
         respond(res, 200, { ok: true, live: agent !== undefined, running: agent !== undefined && agent.status === 'running' })
@@ -910,7 +910,7 @@ export function apply(ctx) {
       if (action === 'clear') {
         const saveMode = body.mode === 'light' || body.mode === 'heavy' ? body.mode : ''
         if (saveMode !== '') {
-          // t-mxq0c3h0-eiku：保存回合（同一 session 真实回合）→ 核验 write_note + HANDOFF → 才清空 → 注入恢复提示。
+          // 保存回合（同一 session 真实回合）→ 核验 write_note + HANDOFF → 才清空 → 注入恢复提示。
           if (sessionOpsInFlight.has(sessionId)) {
             respond(res, 409, { ok: false, error: '该会话正在保存/清空中，请稍候' })
             return
