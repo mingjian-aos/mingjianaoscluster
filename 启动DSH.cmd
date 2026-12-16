@@ -7,7 +7,7 @@ where node >nul 2>nul
 if errorlevel 1 (
   echo ============================================================
   echo  Node.js not found in PATH.
-  echo  Install Node.js 24+ first, then double-click this script again.
+  echo  Install Node.js 24.9+ first, then double-click this script again.
   echo ============================================================
   pause
   exit /b 1

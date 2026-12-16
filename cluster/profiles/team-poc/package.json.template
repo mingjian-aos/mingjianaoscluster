@@ -1,6 +1,7 @@
 {
   "name": "dsh-profile-team-poc",
   "private": true,
+  "packageManager": "pnpm@11.28.5",
   "dependencies": {
     "dsh-agent-message": "link:<REPO>/plugins/dsh-agent-message",
     "dsh-team-board": "link:<REPO>/plugins/dsh-team-board",

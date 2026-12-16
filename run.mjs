@@ -89,7 +89,12 @@ process.on('SIGINT', () => {
 async function main() {
   if (!existsSync(join(SRC, 'apps', 'cli', 'src', 'bin.ts'))) {
     console.error(`[launcher] 找不到 ${SRC}\\apps\\cli\\src\\bin.ts —— 请确认本脚本放在仓库根目录。`)
-    process.exit(1)
+    return 1
+  }
+  const [major, minor] = process.versions.node.split('.').map(Number)
+  if (major < 24 || (major === 24 && minor < 9)) {
+    console.error(`[launcher] 当前 Node.js 版本为 ${process.versions.node}，DSH 要求 >= 24.9.0。请升级 Node.js 24.9+ 后再启动。`)
+    return 1
   }
   mkdirSync(HOME, { recursive: true })
 
@@ -102,6 +107,16 @@ async function main() {
     } catch { /* no saved url */ }
     if (!NO_BROWSER) openBrowser(url)
     return 0
+  }
+
+  const missing = []
+  if (!existsSync(join(SRC, 'node_modules', 'tsx', 'package.json'))) missing.push('deepseek-harness/node_modules（依赖未安装）')
+  if (!existsSync(join(SRC, 'apps', 'web', 'dist'))) missing.push('deepseek-harness/apps/web/dist（Web 构建产物缺失）')
+  if (missing.length > 0) {
+    console.error('[launcher] 尚未完成安装/构建，缺少：')
+    for (const item of missing) console.error(`  - ${item}`)
+    console.error('[launcher] 请先在仓库根执行：node cluster/scripts/setup.mjs')
+    return 1
   }
 
   for (;;) {

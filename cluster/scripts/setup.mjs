@@ -128,6 +128,13 @@ function main() {
     console.log(`  DSH_HOME = ${opts.dshHome}`)
   }
 
+  const [nodeMajor, nodeMinor] = process.versions.node.split('.').map(Number)
+  if (nodeMajor < 24 || (nodeMajor === 24 && nodeMinor < 9)) {
+    record('检查 Node.js 版本', 'failed', `当前 Node ${process.versions.node}，DSH 要求 Node >= 24.9.0；请升级 Node.js 后重跑本脚本`)
+    return finish()
+  }
+  record('检查 Node.js 版本', 'ok', `Node ${process.versions.node}`)
+
   const renderScript = path.join(REPO, 'cluster', 'scripts', 'render-prompts.mjs')
   const tplDir = path.join(REPO, 'cluster', 'profiles', 'team-poc')
   for (const f of [renderScript, path.join(tplDir, 'cordis.patch.yml.template'), path.join(tplDir, 'package.json.template'), path.join(tplDir, 'cordis.yml'), path.join(tplDir, 'pnpm-workspace.yaml'), path.join(REPO, 'cluster', 'config', 'roles.example.json')]) {
@@ -228,7 +235,7 @@ function main() {
   if (opts.skipInstall) {
     record('pnpm install（profile）', 'skipped', '--skip-install')
   } else if (!pnpmOk) {
-    record('pnpm install（profile）', 'failed', '找不到 pnpm：请先安装 pnpm（如 `npm i -g pnpm` 或 `corepack enable`），再重跑本脚本')
+    record('pnpm install（profile）', 'failed', '找不到 pnpm：请先安装 pnpm（如 `npm i -g pnpm` 或 `corepack enable`；本仓要求 pnpm@11.28.5），再重跑本脚本')
   } else {
     const r = run('pnpm', ['install'], profileDir, 'pnpm install')
     record('pnpm install（profile）', r.ok ? 'ok' : 'failed', r.detail || profileDir)
@@ -249,9 +256,14 @@ function main() {
   } else if (!pnpmOk && !opts.skipInstall) {
     record('DSH 构建', 'failed', '缺构建产物且无 pnpm，无法构建')
   } else {
-    const r1 = run('pnpm', ['install'], dshDir, 'dsh pnpm install')
-    const r2 = r1.ok ? run('pnpm', ['run', 'build'], dshDir, 'dsh build') : { ok: false, detail: r1.detail }
-    record('DSH 构建', r2.ok ? 'ok' : 'failed', r2.detail || 'pnpm install && pnpm run build（约 10 分钟）')
+    const gitHead = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: REPO, encoding: 'utf8' })
+    if (gitHead.error || gitHead.status !== 0) {
+      record('DSH 构建', 'failed', '缺少 .git 或 HEAD 提交：DSH 构建需要 git rev-parse HEAD。请用 git clone 获取仓库，或先在仓库根执行 git init && git add -A && git commit -m init 后重跑；不要用 Download ZIP')
+    } else {
+      const r1 = run('pnpm', ['install'], dshDir, 'dsh pnpm install')
+      const r2 = r1.ok ? run('pnpm', ['run', 'build'], dshDir, 'dsh build') : { ok: false, detail: r1.detail }
+      record('DSH 构建', r2.ok ? 'ok' : 'failed', r2.detail || 'pnpm install && pnpm run build（约 10 分钟）')
+    }
   }
 
   // 6. 离线冒烟

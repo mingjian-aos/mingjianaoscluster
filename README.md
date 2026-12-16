@@ -45,9 +45,14 @@ jqxz/
 │  │  └─ templates/         # HANDOFF.md、TOOLS.example.md
 │  ├─ config/roles.example.json   # 角色表（插件 dsh-agent-message 读取）
 │  ├─ config/workspace-titles.json # 侧边栏中文显示名覆盖表
-│  ├─ profiles/team-poc/cordis.patch.yml.template  # 8 岗 profile 模板（默认完全权限）
-│  └─ scripts/render-prompts.mjs   # common + role 合成各岗 AGENTS.md
-│      scripts/create-desktop-shortcut.ps1  # 桌面快捷方式创建
+│  ├─ profiles/team-poc/    # 8 岗 profile 模板（默认完全权限）
+│  └─ scripts/
+│     ├─ render-prompts.mjs         # common + role 合成各岗 AGENTS.md
+│     ├─ setup.mjs                  # 幂等安装/升级：提示词 + profile + 角色表 + pnpm install + 构建检查 + 离线冒烟
+│     ├─ smoke-test.mjs             # 离线端到端链路冒烟（真实插件 + dispatch，无需模型/Key）
+│     ├─ smoke-setup.mjs            # 安装脚本幂等冒烟（临时 DSH_HOME，跑两遍 setup.mjs）
+│     ├─ smoke-model.mjs            # 真实模型最小冒烟（1 主岗 + 1 执行岗）
+│     └─ create-desktop-shortcut.ps1 # 桌面快捷方式创建
 └─ docs/
    ├─ 协作流程说明.md
    ├─ 开源MCP工具与Skill建议.md  # 没有内部专用工具集时：5 类开源 MCP 推荐 + 提示词改写 + SKILL 固化流程
@@ -90,8 +95,12 @@ jqxz/
 
 > 详细步骤、自检清单与排障见 [安装调试指南.md](安装调试指南.md)。
 >
-> **给 agent 的自动化入口**：在仓库根执行 `node cluster/scripts/setup.mjs`（幂等，可反复运行）——自动完成下方 1–5 步中的
-> 渲染提示词、复制并替换 profile 模板、生成角色表、`pnpm install` 和 DSH 构建检查，并在末尾跑离线链路冒烟；
+> **先克隆仓库**：`git clone https://github.com/mingjian-aos/jqxz.git D:/jqxz && cd D:/jqxz`
+> 请用 `git clone`，**不要从 GitHub 下载 ZIP**：DSH 构建会执行 `git rev-parse HEAD`，没有 `.git` 会直接失败。
+> 仓库路径请用纯 ASCII、不含 `-` 的路径（如 `D:/jqxz`）。
+>
+> **给 agent 的自动化入口**：在仓库根执行 `node cluster/scripts/setup.mjs`（幂等，可反复运行）——自动完成下方第 1、2、3、5 步
+> （DSH 构建检查、渲染提示词、复制并替换 profile 模板、生成角色表、`pnpm install`），并检查第 4 步模型端点是否仍是占位，末尾跑离线链路冒烟；
 > 已填过真实模型配置的 `cordis.patch.yml` 不会被覆盖。之后跑 `node cluster/scripts/smoke-model.mjs` 按提示在 main / mijiake
 > 两个窗口完成真实模型最小冒烟（1 主岗 + 1 执行岗走通派单→交付→验收）。
 
@@ -124,6 +133,7 @@ jqxz/
   `dsh-team-board`（3 个）、`dsh-notes`（1 个）、`dsh-workspace-titles`（1 个）、`dsh-agent-message`（6 个，其中 `test-target-guard.mjs` 由 `scripts.test` 自动加 `--import ./test/stub-register.mjs`）。
   也可单独 `node test/<name>.mjs`；`dsh-cluster-dispatch` 无独立测试，靠 `node plugins/dsh-cluster-dispatch/bin/dispatch.cjs all` 自检。
 - 集群级冒烟（在仓库根执行）：`node cluster/scripts/smoke-test.mjs` 是离线端到端链路冒烟（真实插件 + dispatch，无需模型/Key）；
+  `node cluster/scripts/smoke-setup.mjs` 是安装脚本幂等冒烟（临时 `DSH_HOME` 跑两遍 `setup.mjs`，验证创建/二次 unchanged/占位替换/不覆盖已有模型配置）；
   `node cluster/scripts/smoke-model.mjs` 是真实模型最小冒烟（出题 + 读任务板 DB 判定，见安装调试指南 §9）。
 - 协作机制与工作流的完整说明见 `docs/协作流程说明.md`。
 
