@@ -1,13 +1,6 @@
 # 明鉴 AOS（Mingjian AOS）· 多岗位 Agent 集群协作套件
 
-> 🔧 **首次安装请直接看根目录的 [安装调试指南.md](安装调试指南.md)**（7 步安装 + 自检 checklist + 常见问题排查）。
-> 📋 **相对原版 DSH 增加了哪些功能，见 [优化版功能报告.md](优化版功能报告.md)**。
-> 🖥️ **当前仅支持 Windows**（启动器、快捷方式脚本与岗位预设的命令工具均面向 Windows；macOS / Linux 未适配）。
-> ⚠️ **默认「完全权限 + 不弹审批」**（有意为之：避免使用时频繁切换权限/点审批）：agent 可无确认读写/删除本机任意文件、执行命令；任何 agent 若要恢复/收紧/切换权限，必须先征得用户知情同意。风险说明与恢复途径见 [安装调试指南.md §8](安装调试指南.md#8-完全权限默认值风险与恢复途径)。
->
-> 🧭 **相关仓库**：[dsh-callgraph](https://github.com/mingjian-aos/dsh-callgraph) —— 同一上游 DSH（0.2.2-rc.1）的 TypeScript 函数级调用图（研究预览，数据与方法），可作为理解本套件所依赖 DSH 内部实现与插件机制的参考。
-
-**一组模型 KEY，生成「中枢调度 + 常驻多岗」的 Agent 集群。** 基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH，MIT）构建的多岗位 agent 集群协作套件，含源码、插件、通用提示词模板与协作流程说明。明鉴 AOS 主页：[github.com/mingjian-aos](https://github.com/mingjian-aos)（多岗位集群协作套件是其中一块）。本仓不是 DeepSeek 官方项目；上游来源、版权声明与修改清单见文末「许可」。
+**一组模型 KEY，生成「中枢调度 + 常驻多岗」的 Agent 集群。** 基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH，MIT）构建的多岗位 Agent 集群协作套件，包含完整源码、插件、通用提示词模板与协作流程说明。明鉴 AOS 主页：[github.com/mingjian-aos](https://github.com/mingjian-aos)。
 
 ![明鉴 AOS 多岗位集群界面预览](docs/images/cluster-preview.jpg)
 
@@ -15,7 +8,7 @@
 
 ## 为什么选择明鉴 AOS
 
-常见的多 Agent 集群方案，是套壳整合多家下游 Agent 产品：需要分别注册多个平台、部署繁琐、价格高，使用海外服务还要额外承担网络（梯子）费用。明鉴 AOS 选择另一条路：
+常见的多 Agent 集群方案，是套壳整合多家下游 Agent 产品：需要分别注册多个平台、部署繁琐、价格高，使用海外服务还要额外承担网络（梯子）费用。明鉴 AOS 选择另一条路：**不是把多个外部 Agent 平台拼起来，而是在一台机器上用一组 KEY 搭一支分工明确、可审计、可验收的常驻团队。**
 
 - **一组 KEY，中枢调度 + 常驻多岗**：一套 DSH 模型端点和一组 KEY 即可生成整个集群；核心调度岗（傻大包 / `main`）作为唯一总控负责规格审阅、派单与最终拍板，其余专业岗位常驻协作，每个岗位拥有独立的提示词、独立的工作盘与独立会话，不靠外部多平台账号拼装。
 - **核心调度岗可开启子 Agent 分集群**：默认关闭，按需选择开启；调度岗可自由开启子 Agent 形成子集群，把复杂任务拆开并行推进。
@@ -26,9 +19,77 @@
 - **岗位记忆沉淀**：daily / rootcause / acceptance 三类笔记按岗位沉淀，清空上下文后仍可恢复工作基线，长周期协作不丢决策与结论。
 - **开箱即用**：8 岗提示词模板 + 中文工作区名 + 桌面快捷方式 + 幂等安装/升级脚本 + 离线链路冒烟与真实模型最小冒烟，装好即可验证整条派单→交付→验收链路。
 
+## 三种多 Agent 集群架构对比
+
+没有绝对优劣，关键看协作形态与适用场景：
+
+| 维度 | 父子架构集群（主 Agent 按需派生／回收子 Agent） | 套壳下游整合集群（编排多家云端 Agent 产品） | 明鉴 AOS 中枢调度 + 常驻多岗集群 |
+|:--|:--|:--|:--|
+| 组织方式 | 父 Agent 临时派生、层级汇报，子任务结束即回收 | 外层编排壳调度多个下游大厂 Agent 平台 | 固定岗位常驻；核心调度岗（唯一总控）负责派单／拍板／阶段放行，其他专业岗各司其职、独立工作盘／提示词／会话 |
+| 上下文与记忆 | 子 Agent 生命周期短，跨任务记忆弱；复杂任务反复派生需重读上下文 | 记忆分散在各下游平台，跨平台不统一 | 岗位常驻，独立上下文 + daily／rootcause／acceptance 笔记沉淀，清空后仍可恢复基线 |
+| 协作与验收 | 过程与结果汇总在父 Agent 上下文，审计链依赖父级实现 | 各家协议与能力不统一，任务链跨平台难追踪 | 共享任务看板状态机 + 验收人／交付人分离 + 打回留痕，主岗验收才归档 |
+| 成本 | 按需启动省 token；复杂任务反复派生、重复读上下文时成本回升 | 多平台分别订阅、按坐席／调用计费，综合成本高 | 一组 KEY 驱动整个集群；4 岗代码生成／开发场景缓存命中约 99%，无多平台订阅 |
+| 部署与网络 | 需自行设计调度与状态管理，复杂度取决于实现 | 需分别注册多个平台、部署繁琐；海外服务需额外梯子与网络成本 | 本地 Windows 单机，一套 DSH 即装即用；只需自己的 OpenAI 兼容端点，无需多平台账号与海外网络 |
+| 可控性 | 调度逻辑通常耦合在应用内 | 数据与模型在第三方平台，受平台条款限制 | 本地可控，模型端点可自由更换 |
+| 适合场景 | 一次性并行调研、批处理、临时拆解子任务 | 已有多个厂商 Agent 订阅、愿意承担成本做能力拼装 | 长期迭代的软件工程协作（开发／前端／测试／验收／架构多岗持续配合） |
+| 主要短板／前提 | 临时子 Agent 留痕与验收弱，强行做长周期团队协作容易丢上下文 | 账号多、成本高、部署重，依赖海外网络时门槛更高 | 当前仅 Windows；需要模型端点支持工具调用；常驻会话需配合上下文治理（本套件已提供清空上下文与笔记机制）；默认完全权限需知情 |
+
+> 注：DSH 上游本身也支持子 Agent，本套件默认关闭该能力、可按需开启，让核心调度岗在需要时派生临时子集群做补充，而非替代常驻岗位。
+
+## 8 个岗位
+
+| 岗位 | 目录 | 职责 |
+|:--|:--|:--|
+| 傻大包（核心调度） | `main` | 规格审阅、派单、最终拍板、阶段放行 |
+| 天使 | `tianshi` | 开发维护 |
+| 恶魔 | `emo` | 开发维护 |
+| 撒旦 | `sadan` | 前端 UI 负责人 |
+| 米迦勒 | `mijiake` | 代码维护／施工主力 |
+| 拉斐尔 | `lafeier` | 专职测试 |
+| 加百列 | `jiabailie` | 根因挖掘／方案提议／验收 |
+| 雅典娜 | `athena` | 产品架构师／拆规格 |
+
+## 快速开始
+
+> **安装前须知**
+> - **当前仅支持 Windows**：启动器、快捷方式脚本与岗位预设的命令工具均面向 Windows；macOS / Linux 未适配。
+> - **默认「完全权限 + 不弹审批」**（有意为之：避免使用时频繁切换权限/点审批）：agent 可无确认读写/删除本机任意文件、执行命令；任何 agent 若要恢复/收紧/切换权限，必须先征得用户知情同意。风险说明与恢复途径见 [安装调试指南.md §8](安装调试指南.md#8-完全权限默认值风险与恢复途径)。
+>
+> 详细步骤、自检清单与排障见 [安装调试指南.md](安装调试指南.md)；相对原版 DSH 增加了哪些功能，见 [优化版功能报告.md](优化版功能报告.md)。
+>
+> **先克隆仓库**：`git clone https://github.com/mingjian-aos/mingjianaoscluster.git D:/aoscluster && cd D:/aoscluster`
+> 认准仓库名 **`mingjianaoscluster`**（`dsh-callgraph` 只是调用图资料，不含安装内容）。请用 `git clone`，**不要从 GitHub 下载 ZIP**：DSH 构建会执行 `git rev-parse HEAD`，没有 `.git` 会直接失败。
+> 仓库路径请用纯 ASCII、不含 `-` 的路径（如 `D:/aoscluster`）。
+>
+> **给 agent 的自动化入口**：在仓库根执行 `node cluster/scripts/setup.mjs`（幂等，可反复运行）——自动完成下方第 1、2、3、5 步
+> （DSH 构建检查、渲染提示词、复制并替换 profile 模板、生成角色表、`pnpm install`），并检查第 4 步模型端点是否仍是占位，末尾跑离线链路冒烟；
+> 已填过真实模型配置的 `cordis.patch.yml` 不会被覆盖。之后跑 `node cluster/scripts/smoke-model.mjs` 按提示在 main / mijiake
+> 两个窗口完成真实模型最小冒烟（1 主岗 + 1 执行岗走通派单→交付→验收）。
+
+1. **构建 DSH**：`cd deepseek-harness && pnpm install && pnpm run build`（仓库不含 `lib/` 构建产物，必须自己 build）。
+2. **生成提示词**：`node cluster/scripts/render-prompts.mjs` → `agents/<role>/{AGENTS.md,SOUL.md,HANDOFF.md}`。
+3. **创建 profile**：把 `cluster/profiles/team-poc/` 下模板复制到 `<DSH_HOME>/profiles/team-poc/`
+   （`cordis.patch.yml.template` → `cordis.patch.yml`、`package.json.template` → `package.json`，另复制 `cordis.yml`、`pnpm-workspace.yaml`），
+   替换 `<REPO>`（**正斜杠**，如 `D:/aoscluster`；JSON 文件里写单反斜杠会导致解析失败），在 profile 目录跑 `pnpm install`
+   （4 个插件通过 package.json 的 `dsh.profile.bundles` 自动加载）。
+4. **配模型端点**：改 `cordis.patch.yml` 的 `llm-pi-ai`（baseURL / Authorization / models）。
+5. **配置角色表**：把 `cluster/config/roles.example.json` 里的 `<REPO>` 换掉后复制到
+   `<DSH_HOME>/cluster-roles.json`；设置环境变量 `DSH_CLUSTER_DISPATCH=node <REPO>/plugins/dsh-cluster-dispatch/bin/dispatch.cjs`。
+6. **启动**：双击仓库根目录的 **`启动DSH.cmd`**（或 `cd <REPO>/deepseek-harness && pnpm dsh team-poc`）→ 打开 http://127.0.0.1:3082 → 8 个岗位各自开窗 → 派单/看板/交付/验收开始流转。
+   再让 agent 跑 `cluster/scripts/create-desktop-shortcut.ps1`，在桌面放一个带图标的 DSH 快捷方式（详见指南第 6.5 步）。
+
+> 可选扩展：需要额外工具时用 `@deepseek-ai/dsh-mcp-client` 接任意 MCP 服务，见
+> `docs/examples/mcp-server.example.yml`。提示词只写能力、不写死工具名，换工具集不用改提示词。
+>
+> **没有内部专用工具集时**：5 类开源 MCP（静态分析 Semgrep / 影响分析 Wingbox / 数据流分析 codebadger /
+> 代码检索 Serena / 安全备份 restic-mcp）＋配置模板＋提示词优化＋SKILL 固化流程，见
+> [docs/开源MCP工具与Skill建议.md](docs/开源MCP工具与Skill建议.md)。
+
+## 目录结构
+
 ```
 mingjianaoscluster/
-├─ 安装调试指南.md          # 安装/调试入口（先看这个）
+├─ 安装调试指南.md          # 安装/调试入口
 ├─ 启动DSH.cmd              # Windows 启动器（双击；窗口＝服务，关窗即停）
 ├─ run.mjs                  # 启动器 Node 实现（等价 pnpm dsh team-poc，自动开面板/处理重启）
 ├─ dsh-whale.ico            # 桌面快捷方式图标
@@ -63,68 +124,6 @@ mingjianaoscluster/
       └─ mcp-open-source-tools.example.yml
 ```
 
-## 8 个岗位
-
-| 岗位 | 目录 | 职责 |
-|:--|:--|:--|
-| 傻大包（核心调度） | `main` | 规格审阅、派单、最终拍板、阶段放行 |
-| 天使 | `tianshi` | 开发维护 |
-| 恶魔 | `emo` | 开发维护 |
-| 撒旦 | `sadan` | 前端 UI 负责人 |
-| 米迦勒 | `mijiake` | 代码维护／施工主力 |
-| 拉斐尔 | `lafeier` | 专职测试 |
-| 加百列 | `jiabailie` | 根因挖掘／方案提议／验收 |
-| 雅典娜 | `athena` | 产品架构师／拆规格 |
-
-## 三种多 Agent 集群架构对比
-
-没有绝对优劣，关键看协作形态与适用场景：
-
-| 维度 | 父子架构集群（主 Agent 按需派生／回收子 Agent） | 套壳下游整合集群（编排多家云端 Agent 产品） | 明鉴 AOS 中枢调度 + 常驻多岗集群 |
-|:--|:--|:--|:--|
-| 组织方式 | 父 Agent 临时派生、层级汇报，子任务结束即回收 | 外层编排壳调度多个下游大厂 Agent 平台 | 固定岗位常驻；核心调度岗（唯一总控）负责派单／拍板／阶段放行，其他专业岗各司其职、独立工作盘／提示词／会话 |
-| 上下文与记忆 | 子 Agent 生命周期短，跨任务记忆弱；复杂任务反复派生需重读上下文 | 记忆分散在各下游平台，跨平台不统一 | 岗位常驻，独立上下文 + daily／rootcause／acceptance 笔记沉淀，清空后仍可恢复基线 |
-| 协作与验收 | 过程与结果汇总在父 Agent 上下文，审计链依赖父级实现 | 各家协议与能力不统一，任务链跨平台难追踪 | 共享任务看板状态机 + 验收人／交付人分离 + 打回留痕，主岗验收才归档 |
-| 成本 | 按需启动省 token；复杂任务反复派生、重复读上下文时成本回升 | 多平台分别订阅、按坐席／调用计费，综合成本高 | 一组 KEY 驱动整个集群；4 岗代码生成／开发场景缓存命中约 99%，无多平台订阅 |
-| 部署与网络 | 需自行设计调度与状态管理，复杂度取决于实现 | 需分别注册多个平台、部署繁琐；海外服务需额外梯子与网络成本 | 本地 Windows 单机，一套 DSH 即装即用；只需自己的 OpenAI 兼容端点，无需多平台账号与海外网络 |
-| 可控性 | 调度逻辑通常耦合在应用内 | 数据与模型在第三方平台，受平台条款限制 | 本地可控，模型端点可自由更换 |
-| 适合场景 | 一次性并行调研、批处理、临时拆解子任务 | 已有多个厂商 Agent 订阅、愿意承担成本做能力拼装 | 长期迭代的软件工程协作（开发／前端／测试／验收／架构多岗持续配合） |
-| 主要短板／前提 | 临时子 Agent 留痕与验收弱，强行做长周期团队协作容易丢上下文 | 账号多、成本高、部署重，依赖海外网络时门槛更高 | 当前仅 Windows；需要模型端点支持工具调用；常驻会话需配合上下文治理（本套件已提供清空上下文与笔记机制）；默认完全权限需知情 |
-
-> 注：DSH 上游本身也支持子 Agent，本套件默认关闭该能力、可按需开启，让核心调度岗在需要时派生临时子集群做补充，而非替代常驻岗位。
-
-## 快速开始
-
-> 详细步骤、自检清单与排障见 [安装调试指南.md](安装调试指南.md)。
->
-> **先克隆仓库**：`git clone https://github.com/mingjian-aos/mingjianaoscluster.git D:/aoscluster && cd D:/aoscluster`
-> 认准仓库名 **`mingjianaoscluster`**（`dsh-callgraph` 只是调用图资料，不含安装内容）。请用 `git clone`，**不要从 GitHub 下载 ZIP**：DSH 构建会执行 `git rev-parse HEAD`，没有 `.git` 会直接失败。
-> 仓库路径请用纯 ASCII、不含 `-` 的路径（如 `D:/aoscluster`）。
->
-> **给 agent 的自动化入口**：在仓库根执行 `node cluster/scripts/setup.mjs`（幂等，可反复运行）——自动完成下方第 1、2、3、5 步
-> （DSH 构建检查、渲染提示词、复制并替换 profile 模板、生成角色表、`pnpm install`），并检查第 4 步模型端点是否仍是占位，末尾跑离线链路冒烟；
-> 已填过真实模型配置的 `cordis.patch.yml` 不会被覆盖。之后跑 `node cluster/scripts/smoke-model.mjs` 按提示在 main / mijiake
-> 两个窗口完成真实模型最小冒烟（1 主岗 + 1 执行岗走通派单→交付→验收）。
-
-1. **构建 DSH**：`cd deepseek-harness && pnpm install && pnpm run build`（仓库不含 `lib/` 构建产物，必须自己 build）。
-2. **生成提示词**：`node cluster/scripts/render-prompts.mjs` → `agents/<role>/{AGENTS.md,SOUL.md,HANDOFF.md}`。
-3. **创建 profile**：把 `cluster/profiles/team-poc/` 下模板复制到 `<DSH_HOME>/profiles/team-poc/`
-   （`cordis.patch.yml.template` → `cordis.patch.yml`、`package.json.template` → `package.json`，另复制 `cordis.yml`、`pnpm-workspace.yaml`），
-   替换 `<REPO>`（**正斜杠**，如 `D:/aoscluster`；JSON 文件里写单反斜杠会导致解析失败），在 profile 目录跑 `pnpm install`
-   （4 个插件通过 package.json 的 `dsh.profile.bundles` 自动加载）。
-4. **配模型端点**：改 `cordis.patch.yml` 的 `llm-pi-ai`（baseURL / Authorization / models）。
-5. **配置角色表**：把 `cluster/config/roles.example.json` 里的 `<REPO>` 换掉后复制到
-   `<DSH_HOME>/cluster-roles.json`；设置环境变量 `DSH_CLUSTER_DISPATCH=node <REPO>/plugins/dsh-cluster-dispatch/bin/dispatch.cjs`。
-6. **启动**：双击仓库根目录的 **`启动DSH.cmd`**（或 `cd <REPO>/deepseek-harness && pnpm dsh team-poc`）→ 打开 http://127.0.0.1:3082 → 8 个岗位各自开窗 → 派单/看板/交付/验收开始流转。
-   再让 agent 跑 `cluster/scripts/create-desktop-shortcut.ps1`，在桌面放一个带图标的 DSH 快捷方式（详见指南第 6.5 步）。
-
-> 可选扩展：需要额外工具时用 `@deepseek-ai/dsh-mcp-client` 接任意 MCP 服务，见
-> `docs/examples/mcp-server.example.yml`。提示词只写能力、不写死工具名，换工具集不用改提示词。
->
-> **没有内部专用工具集时**：5 类开源 MCP（静态分析 Semgrep / 影响分析 Wingbox / 数据流分析 codebadger /
-> 代码检索 Serena / 安全备份 restic-mcp）＋配置模板＋提示词优化＋SKILL 固化流程，见
-> [docs/开源MCP工具与Skill建议.md](docs/开源MCP工具与Skill建议.md)。
-
 ## 目录细节
 
 - 环境变量：`DSH_HOME`（DSH 主目录，默认 `~/.dsh`）、`DSH_CLUSTER_ROLES`（角色表 JSON 路径）、
@@ -138,6 +137,13 @@ mingjianaoscluster/
   `node cluster/scripts/smoke-setup.mjs` 是安装脚本幂等冒烟（临时 `DSH_HOME` 跑两遍 `setup.mjs`，验证创建/二次 unchanged/占位替换/不覆盖已有模型配置）；
   `node cluster/scripts/smoke-model.mjs` 是真实模型最小冒烟（出题 + 读任务板 DB 判定，见安装调试指南 §9）。
 - 协作机制与工作流的完整说明见 `docs/协作流程说明.md`。
+
+## 相关仓库与文档
+
+- [dsh-callgraph](https://github.com/mingjian-aos/dsh-callgraph)：同一上游 DSH（0.2.2-rc.1）的 TypeScript 函数级调用图（研究预览，数据与方法），可作为理解本套件所依赖 DSH 内部实现与插件机制的参考。
+- [优化版功能报告.md](优化版功能报告.md)：相对原版 DSH 新增的功能清单与验证情况。
+- [协作流程说明.md](docs/协作流程说明.md)：任务看板状态机、跨岗投递与协作流程。
+- [开源MCP工具与Skill建议.md](docs/开源MCP工具与Skill建议.md)：没有内部专用工具集时的开源 MCP 推荐与接入流程。
 
 ## 许可与上游署名
 
