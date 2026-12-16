@@ -22,7 +22,7 @@ const jsonMode = process.argv.includes('--json')
 const toPosix = (p) => p.replace(/\\/g, '/')
 const REPO_POSIX = toPosix(REPO)
 
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'jqxz-setup-smoke-'))
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'mingjianaos-setup-smoke-'))
 const results = []
 
 function check(name, fn) {

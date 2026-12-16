@@ -123,7 +123,7 @@ function main() {
     return 0
   }
   if (!opts.json) {
-    console.log(`jqxz 集群安装/升级（幂等）`)
+    console.log(`明鉴 AOS 多岗位集群安装/升级（幂等）`)
     console.log(`  repo     = ${REPO_POSIX}`)
     console.log(`  DSH_HOME = ${opts.dshHome}`)
   }

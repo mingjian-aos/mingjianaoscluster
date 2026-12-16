@@ -2,7 +2,7 @@
 #
 # 用法：
 #   1. 复制本文件到 <DSH_HOME>/profiles/team-poc/cordis.patch.yml
-#   2. 把文中所有 <REPO> 换成本仓库绝对路径，**用正斜杠**（如 D:/jqxz）；不要写单反斜杠
+#   2. 把文中所有 <REPO> 换成本仓库绝对路径，**用正斜杠**（如 D:/aoscluster）；不要写单反斜杠
 #      （JSON 文件如 package.json.template / cluster-roles.json 里单反斜杠会导致解析失败，须用正斜杠或双反斜杠）
 #   3. 把 llm-pi-ai 的 baseURL / Authorization / models 换成你自己的 OpenAI 兼容端点与模型
 #   4. 可选：需要额外工具时用 @deepseek-ai/dsh-mcp-client 接任意 MCP 服务

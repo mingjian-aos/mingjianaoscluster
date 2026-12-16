@@ -2,7 +2,7 @@
 
 English | [中文](README.zh.md)
 
-> **Note (jqxz fork)**: This directory is a minimally modified copy of [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) (MIT, Copyright (c) 2026 DeepSeek). Changes are listed in `../优化版功能报告.md` §2.6 (build fix, UI build-brand string changed to “明鉴 AOS”, etc.); the upstream `LICENSE` and copyright notices are retained. This is not an official DeepSeek release and is not affiliated with or endorsed by DeepSeek. Upstream content follows.
+> **Note (Mingjian AOS cluster suite fork)**: This directory is a minimally modified copy of [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) (MIT, Copyright (c) 2026 DeepSeek). Changes are listed in `../优化版功能报告.md` §2.6 (build fix, UI build-brand string changed to “明鉴 AOS”, etc.); the upstream `LICENSE` and copyright notices are retained. This is not an official DeepSeek release and is not affiliated with or endorsed by DeepSeek. Upstream content follows.
 
 DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
 

@@ -7,10 +7,10 @@ const rules = [
 ]
 
 // path suffix matching is slash- and case-insensitive
-assert.equal(resolveTitleFor('F:\\GitHub\\jqxz\\agents\\main', rules), '🦞 傻大包·核心调度')
+assert.equal(resolveTitleFor('F:\\GitHub\\mingjianaoscluster\\agents\\main', rules), '🦞 傻大包·核心调度')
 assert.equal(resolveTitleFor('/home/me/repo/agents/jiabailie/', rules), '👼 加百列·验收')
 assert.equal(resolveTitleFor('/home/me/agents/other', rules), undefined)
-assert.equal(automaticTitle('F:\\GitHub\\jqxz\\agents\\main'), 'main')
+assert.equal(automaticTitle('F:\\GitHub\\mingjianaoscluster\\agents\\main'), 'main')
 assert.equal(automaticTitle('/home/me/repo/agents/main/'), 'main')
 
 // apply(): renames auto-titled workspace; leaves a user-customised title alone

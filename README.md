@@ -27,7 +27,7 @@
 - **开箱即用**：8 岗提示词模板 + 中文工作区名 + 桌面快捷方式 + 幂等安装/升级脚本 + 离线链路冒烟与真实模型最小冒烟，装好即可验证整条派单→交付→验收链路。
 
 ```
-jqxz/
+mingjianaoscluster/
 ├─ 安装调试指南.md          # 安装/调试入口（先看这个）
 ├─ 启动DSH.cmd              # Windows 启动器（双击；窗口＝服务，关窗即停）
 ├─ run.mjs                  # 启动器 Node 实现（等价 pnpm dsh team-poc，自动开面板/处理重启）
@@ -97,9 +97,9 @@ jqxz/
 
 > 详细步骤、自检清单与排障见 [安装调试指南.md](安装调试指南.md)。
 >
-> **先克隆仓库**：`git clone https://github.com/mingjian-aos/jqxz.git D:/jqxz && cd D:/jqxz`
-> 请用 `git clone`，**不要从 GitHub 下载 ZIP**：DSH 构建会执行 `git rev-parse HEAD`，没有 `.git` 会直接失败。
-> 仓库路径请用纯 ASCII、不含 `-` 的路径（如 `D:/jqxz`）。
+> **先克隆仓库**：`git clone https://github.com/mingjian-aos/mingjianaoscluster.git D:/aoscluster && cd D:/aoscluster`
+> 认准仓库名 **`mingjianaoscluster`**（`dsh-callgraph` 只是调用图资料，不含安装内容）。请用 `git clone`，**不要从 GitHub 下载 ZIP**：DSH 构建会执行 `git rev-parse HEAD`，没有 `.git` 会直接失败。
+> 仓库路径请用纯 ASCII、不含 `-` 的路径（如 `D:/aoscluster`）。
 >
 > **给 agent 的自动化入口**：在仓库根执行 `node cluster/scripts/setup.mjs`（幂等，可反复运行）——自动完成下方第 1、2、3、5 步
 > （DSH 构建检查、渲染提示词、复制并替换 profile 模板、生成角色表、`pnpm install`），并检查第 4 步模型端点是否仍是占位，末尾跑离线链路冒烟；
@@ -110,7 +110,7 @@ jqxz/
 2. **生成提示词**：`node cluster/scripts/render-prompts.mjs` → `agents/<role>/{AGENTS.md,SOUL.md,HANDOFF.md}`。
 3. **创建 profile**：把 `cluster/profiles/team-poc/` 下模板复制到 `<DSH_HOME>/profiles/team-poc/`
    （`cordis.patch.yml.template` → `cordis.patch.yml`、`package.json.template` → `package.json`，另复制 `cordis.yml`、`pnpm-workspace.yaml`），
-   替换 `<REPO>`（**正斜杠**，如 `D:/jqxz`；JSON 文件里写单反斜杠会导致解析失败），在 profile 目录跑 `pnpm install`
+   替换 `<REPO>`（**正斜杠**，如 `D:/aoscluster`；JSON 文件里写单反斜杠会导致解析失败），在 profile 目录跑 `pnpm install`
    （4 个插件通过 package.json 的 `dsh.profile.bundles` 自动加载）。
 4. **配模型端点**：改 `cordis.patch.yml` 的 `llm-pi-ai`（baseURL / Authorization / models）。
 5. **配置角色表**：把 `cluster/config/roles.example.json` 里的 `<REPO>` 换掉后复制到
@@ -143,4 +143,4 @@ jqxz/
 
 - `deepseek-harness/`：源自 [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness)，MIT（见其 `LICENSE`，Copyright (c) 2026 DeepSeek）；本仓在其基础上做了最小修改（修改清单见 [优化版功能报告.md](优化版功能报告.md) §2.6，含将界面构建品牌文案改为「明鉴 AOS」）。本仓非 DeepSeek 官方发布，亦与 DeepSeek 无隶属或背书关系。
 - 其余本仓新增内容（插件、提示词、文档）：MIT（见根目录 `LICENSE`）。
-- 名称说明：「DeepSeek Harness」为 DeepSeek 的商标/产品名，本仓仅用于如实说明来源关系；对外名称统一为「明鉴 AOS / 明鉴AOS（Mingjian AOS）· jqxz 多岗位集群协作套件」。
+- 名称说明：「DeepSeek Harness」为 DeepSeek 的商标/产品名，本仓仅用于如实说明来源关系；对外名称统一为「明鉴 AOS（Mingjian AOS）· 多岗位集群协作套件」。

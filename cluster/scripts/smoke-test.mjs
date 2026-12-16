@@ -26,7 +26,7 @@ const PLUGINS = path.join(REPO, 'plugins')
 const DISPATCH = path.join(PLUGINS, 'dsh-cluster-dispatch', 'bin', 'dispatch.cjs')
 const jsonMode = process.argv.includes('--json')
 
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'jqxz-smoke-'))
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'mingjianaos-smoke-'))
 process.env.DSH_HOME = TMP
 
 const results = []
