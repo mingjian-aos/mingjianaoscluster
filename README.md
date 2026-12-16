@@ -31,7 +31,10 @@ jqxz/
 │      scripts/create-desktop-shortcut.ps1  # 桌面快捷方式创建
 └─ docs/
    ├─ 协作流程说明.md
-   └─ examples/mcp-server.example.yml
+   ├─ 开源MCP工具与Skill建议.md  # 没有明鉴工具时：5 类开源 MCP 推荐 + 提示词改写 + SKILL 固化流程
+   └─ examples/
+      ├─ mcp-server.example.yml
+      └─ mcp-open-source-tools.example.yml
 ```
 
 ## 8 个岗位
@@ -64,6 +67,10 @@ jqxz/
 
 > 可选扩展：需要额外工具时用 `@deepseek-ai/dsh-mcp-client` 接任意 MCP 服务，见
 > `docs/examples/mcp-server.example.yml`。提示词只写能力、不写死工具名，换工具集不用改提示词。
+>
+> **没有明鉴工具时**：5 类开源 MCP（静态分析 Semgrep / 影响分析 Wingbox / 数据流分析 codebadger /
+> 代码检索 Serena / 安全备份 restic-mcp）＋配置模板＋提示词优化＋SKILL 固化流程，见
+> [docs/开源MCP工具与Skill建议.md](docs/开源MCP工具与Skill建议.md)。
 
 ## 目录细节
 

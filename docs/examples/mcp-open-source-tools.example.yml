@@ -1,0 +1,105 @@
+# 开源 MCP 工具接入示例（5 类：静态分析 / 影响分析 / 数据流分析 / 代码检索 / 安全备份）
+# 用法：把下面 5 个 `- insert:` 块粘到 <DSH_HOME>/profiles/team-poc/cordis.patch.yml 顶层，
+# 与其它 `- id:` 项并列；把所有 <REPO>、路径、URL 换成你自己的，重启 DSH。
+# 工具名会以 `mcp__<serverName>__<rawToolName>` 暴露给 agent。
+# 安装命令、端口、语言支持以各项目 README 为准；不确定的 server 可先把 failOnStartupError 设 false。
+# ⚠️ 凭据（RESTIC_PASSWORD、Semgrep token 等）放环境变量或凭据文件，不要提交进 git。
+
+# 1) 静态分析 —— Semgrep MCP（LGPL-2.1；pip install semgrep 后用 `semgrep mcp`；也可用 uvx semgrep-mcp）
+- insert:
+    - id: mcp-semgrep
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: semgrep
+        transport: stdio
+        command: semgrep
+        args:
+          - mcp
+        # 需要 Semgrep AppSec Platform（云规则）时才填：
+        # env:
+        #   SEMGREP_APP_TOKEN: 'REPLACE_ME'
+        toolCallTimeoutMs: 120000
+        startupTimeoutMs: 120000
+        failOnStartupError: false
+        reconnect:
+          enabled: true
+          maxAttempts: 10
+
+# 2) 影响分析 —— Wingbox（MIT；pipx install wingbox；本地代码图 + 爆炸半径）
+- insert:
+    - id: mcp-wingbox
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: wingbox
+        transport: stdio
+        command: wingbox
+        args:
+          - mcp
+          - --root
+          - <REPO>
+        toolCallTimeoutMs: 120000
+        startupTimeoutMs: 120000
+        failOnStartupError: false
+        reconnect:
+          enabled: true
+          maxAttempts: 10
+
+# 3) 数据流分析 —— codebadger（GPL-3.0；Docker Compose 起栈，MCP 端点 :4242/mcp）
+#    先按 https://github.com/qcri/codebadger 部署：./scripts/deploy.sh；⚠️ 专用机/隔离环境。
+- insert:
+    - id: mcp-codebadger
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: codebadger
+        transport: streamable-http
+        url: http://127.0.0.1:4242/mcp
+        toolCallTimeoutMs: 180000
+        startupTimeoutMs: 120000
+        failOnStartupError: false
+        reconnect:
+          enabled: true
+          maxAttempts: 10
+
+# 4) 代码检索 —— Serena（GPL-3.0-or-later；uv tool install -p 3.13 serena-agent；LSP 符号级检索）
+- insert:
+    - id: mcp-serena
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: serena
+        transport: stdio
+        command: serena
+        args:
+          - start-mcp-server
+          - --project
+          - <REPO>
+        toolCallTimeoutMs: 120000
+        startupTimeoutMs: 180000
+        failOnStartupError: false
+        reconnect:
+          enabled: true
+          maxAttempts: 10
+
+# 5) 安全备份 —— restic + restic-mcp（先装 restic 并 restic init；uv sync 装好 restic-mcp 仓库）
+#    命令按 restic-mcp README：uv --directory <restic-mcp> run restic-mcp
+- insert:
+    - id: mcp-restic
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: restic
+        transport: stdio
+        command: uv
+        args:
+          - --directory
+          - <RESTIC_MCP_CHECKOUT>
+          - run
+          - restic-mcp
+        env:
+          RESTIC_REPOSITORY: '<RESTIC_REPO_PATH_OR_URL>'
+          # 推荐用 RESTIC_PASSWORD_COMMAND 从凭据管理读取；不要在这里写真实密码
+          RESTIC_PASSWORD: 'REPLACE_ME'
+        toolCallTimeoutMs: 180000
+        startupTimeoutMs: 120000
+        failOnStartupError: false
+        reconnect:
+          enabled: true
+          maxAttempts: 10

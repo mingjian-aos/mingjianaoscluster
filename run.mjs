@@ -4,7 +4,8 @@
  *
  * - 启动 `deepseek-harness` 的 team-poc profile（等价 `pnpm dsh team-poc`，但不需要 pnpm）
  * - 输出写到 <DSH_HOME>/web.log，同时转发到当前窗口
- * - 从输出里提取带 token 的面板地址并在默认浏览器打开（传 --no-browser 可禁止）
+ * - **默认由 DSH 自己用默认浏览器打开面板（带 token）**；只有传了 `--no-browser`
+ *   才加 `--no-open` 禁止自动开浏览器（这是可选开关，不是唯一用法）
  * - 清空上下文/删除会话的降级路径（<DSH_HOME>/_pending-ops.json）会在进程退出后
  *   先执行 apply-ops.js 再自动重启，与集群原启动器行为一致
  *
@@ -99,7 +100,7 @@ async function main() {
       const saved = readFileSync(URL_FILE, 'utf8').trim()
       if (saved.startsWith('http://127.0.0.1:')) url = saved
     } catch { /* no saved url */ }
-    openBrowser(url)
+    if (!NO_BROWSER) openBrowser(url)
     return 0
   }
 
@@ -108,7 +109,10 @@ async function main() {
     console.log('[launcher] 正在启动 DSH（关闭本窗口即停止）...')
     const child = spawn(
       process.execPath,
-      ['--import', 'tsx/esm', 'apps/cli/src/bin.ts', '--profile', PROFILE, '--no-open'],
+      [
+        '--import', 'tsx/esm', 'apps/cli/src/bin.ts', '--profile', PROFILE,
+        ...(NO_BROWSER ? ['--no-open'] : []),
+      ],
       {
         cwd: SRC,
         env: {
@@ -121,7 +125,6 @@ async function main() {
     )
     current = child
 
-    let opened = false
     let probe = ''
     const handle = (chunk, stream) => {
       stream.write(chunk)
@@ -131,10 +134,6 @@ async function main() {
       const m = probe.match(/http:\/\/127\.0\.0\.1:\d+\/\?token=[A-Za-z0-9_-]+/)
       if (m !== null) {
         try { writeFileSync(URL_FILE, m[0]) } catch { /* ignore */ }
-        if (!opened) {
-          opened = true
-          openBrowser(m[0])
-        }
       }
     }
     child.stdout.on('data', (c) => handle(c, process.stdout))
