@@ -1,6 +1,7 @@
 # jqxz — DSH 多岗位集群协作套件
 
 > 🔧 **首次安装请直接看根目录的 [安装调试指南.md](安装调试指南.md)**（7 步安装 + 自检 checklist + 常见问题排查）。
+> 📋 **相对原版 DSH 增加了哪些功能，见 [优化版功能报告.md](优化版功能报告.md)**。
 
 一套运行在 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）之上的
 **多岗位 agent 集群协作方式**，含源码、插件、通用提示词模板与协作流程说明。
