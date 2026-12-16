@@ -1,0 +1,5 @@
+# dsh-workspace-titles bundle layer: insert the workspace display-title plugin.
+# Renames auto-named workspaces (e.g. "main") to the configured Chinese titles.
+- insert:
+    - id: dsh-workspace-titles
+      name: dsh-workspace-titles

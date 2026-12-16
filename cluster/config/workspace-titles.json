@@ -1,0 +1,11 @@
+{
+  "_comment": "工作区显示名覆盖表（dsh-workspace-titles 插件读取）。键＝工作区目录路径的末尾片段（按路径分段匹配，大小写不敏感；带 _ 前缀的键是注释），值＝侧边栏显示的中文名。",
+  "agents/main": "🦞 傻大包·核心调度",
+  "agents/tianshi": "👼 天使·检索维护",
+  "agents/emo": "😈 恶魔·运维救援",
+  "agents/sadan": "👹 撒旦·前端开发",
+  "agents/mijiake": "⚔️ 米迦勒·开发维护",
+  "agents/lafeier": "🔍 拉斐尔·专属测试",
+  "agents/jiabailie": "🧐 加百列·验收根因",
+  "agents/athena": "🏛️ 雅典娜·产品架构"
+}

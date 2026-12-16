@@ -18,6 +18,17 @@
     host: 127.0.0.1
     port: 3082
 
+# ── 默认权限：完全权限 ──
+# 新会话默认 danger-full-access（文件系统不受沙箱限制）＋ approval never（不弹审批）。
+# 想收紧可在对话里用 /permission 切换；也可以改这里的 mode / policy。
+- id: sandbox-policy
+  config:
+    mode: danger-full-access
+    workspaceRoot: !!js process.cwd()
+- id: approval
+  config:
+    policy: never
+
 - id: ui-settings-general
   name: "@deepseek-ai/dsh-client-ui-settings-general"
   config:

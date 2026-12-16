@@ -8,11 +8,15 @@
 ```
 jqxz/
 ├─ 安装调试指南.md          # 安装/调试入口（先看这个）
+├─ 启动DSH.cmd              # Windows 启动器（双击；窗口＝服务，关窗即停）
+├─ run.mjs                  # 启动器 Node 实现（等价 pnpm dsh team-poc，自动开面板/处理重启）
+├─ dsh-whale.ico            # 桌面快捷方式图标
 ├─ deepseek-harness/        # DSH 上游源码（MIT；保留原品牌 明鉴 AOS）
 ├─ plugins/
 │  ├─ dsh-team-board/       # 共享任务看板（状态机唯一依据）
 │  ├─ dsh-notes/            # 工作总结与存档（daily / rootcause / acceptance）
 │  ├─ dsh-agent-message/    # 跨岗位投递 + 会话右键菜单（清空上下文三选项 / 删除会话）
+│  ├─ dsh-workspace-titles/ # 侧边栏工作区中文显示名（读取 cluster/config/workspace-titles.json）
 │  └─ dsh-cluster-dispatch/ # dispatch.cjs：按岗位解析 ACTIVE 会话、ticket、送达自证
 ├─ cluster/
 │  ├─ prompts/
@@ -21,8 +25,10 @@ jqxz/
 │  │  ├─ souls/<role>.md    # 8 岗 SOUL 人格底线
 │  │  └─ templates/         # HANDOFF.md、TOOLS.example.md
 │  ├─ config/roles.example.json   # 角色表（插件 dsh-agent-message 读取）
-│  ├─ profiles/team-poc/cordis.patch.yml.template  # 8 岗 profile 模板
+│  ├─ config/workspace-titles.json # 侧边栏中文显示名覆盖表
+│  ├─ profiles/team-poc/cordis.patch.yml.template  # 8 岗 profile 模板（默认完全权限）
 │  └─ scripts/render-prompts.mjs   # common + role 合成各岗 AGENTS.md
+│      scripts/create-desktop-shortcut.ps1  # 桌面快捷方式创建
 └─ docs/
    ├─ 协作流程说明.md
    └─ examples/mcp-server.example.yml
@@ -53,7 +59,8 @@ jqxz/
 4. **配模型端点**：改 `cordis.patch.yml` 的 `llm-pi-ai`（baseURL / Authorization / models）。
 5. **配置角色表**：把 `cluster/config/roles.example.json` 里的 `<REPO>` 换掉后复制到
    `<DSH_HOME>/cluster-roles.json`；设置环境变量 `DSH_CLUSTER_DISPATCH=node <REPO>/plugins/dsh-cluster-dispatch/bin/dispatch.cjs`。
-6. **启动**：`cd <REPO>/deepseek-harness && pnpm dsh team-poc` → 打开 http://127.0.0.1:3082 → 8 个岗位各自开窗 → 派单/看板/交付/验收开始流转。
+6. **启动**：双击仓库根目录的 **`启动DSH.cmd`**（或 `cd <REPO>/deepseek-harness && pnpm dsh team-poc`）→ 打开 http://127.0.0.1:3082 → 8 个岗位各自开窗 → 派单/看板/交付/验收开始流转。
+   再让 agent 跑 `cluster/scripts/create-desktop-shortcut.ps1`，在桌面放一个带图标的 DSH 快捷方式（详见指南第 6.5 步）。
 
 > 可选扩展：需要额外工具时用 `@deepseek-ai/dsh-mcp-client` 接任意 MCP 服务，见
 > `docs/examples/mcp-server.example.yml`。提示词只写能力、不写死工具名，换工具集不用改提示词。
