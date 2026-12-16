@@ -77,7 +77,7 @@ jqxz/
 
 - 环境变量：`DSH_HOME`（DSH 主目录，默认 `~/.dsh`）、`DSH_CLUSTER_ROLES`（角色表 JSON 路径）、
   `DSH_CLUSTER_DISPATCH`（插件提示里用到的 dispatch 命令）。
-- 插件依赖：`dsh-team-board`、`dsh-notes`、`dsh-agent-message` 只依赖 node ≥ 22 + DSH 宿主既有包
+- 插件依赖：`dsh-team-board`、`dsh-notes`、`dsh-agent-message` 只依赖 node ≥ 22 + DSH 宿主既有包（注意：DSH 本体要求 Node ≥ 24.9.0，见安装调试指南前置条件）
   （`@deepseek-ai/dsh-tools` / `dsh-llm` / `dsh-agent`），无其它第三方依赖。
 - 各插件 `test/` 下是离线测试（多数自带 stub，可 `node test/<name>.mjs` 直接跑；少数 schema 层需要
   `deepseek-harness` 已安装依赖）。
