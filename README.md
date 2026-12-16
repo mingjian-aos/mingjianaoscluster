@@ -73,7 +73,7 @@
 3. **创建 profile**：把 `cluster/profiles/team-poc/` 下模板复制到 `<DSH_HOME>/profiles/team-poc/`
    （`cordis.patch.yml.template` → `cordis.patch.yml`、`package.json.template` → `package.json`，另复制 `cordis.yml`、`pnpm-workspace.yaml`），
    替换 `<REPO>`（**正斜杠**，如 `D:/aoscluster`；JSON 文件里写单反斜杠会导致解析失败），在 profile 目录跑 `pnpm install`
-   （4 个插件通过 package.json 的 `dsh.profile.bundles` 自动加载）。
+   （4 个 profile bundle 插件通过 package.json 的 `dsh.profile.bundles` 自动加载；跨岗派单脚本 `dsh-cluster-dispatch` 独立提供）。
 4. **配模型端点**：改 `cordis.patch.yml` 的 `llm-pi-ai`（baseURL / Authorization / models）。
 5. **配置角色表**：把 `cluster/config/roles.example.json` 里的 `<REPO>` 换掉后复制到
    `<DSH_HOME>/cluster-roles.json`；设置环境变量 `DSH_CLUSTER_DISPATCH=node <REPO>/plugins/dsh-cluster-dispatch/bin/dispatch.cjs`。
