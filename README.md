@@ -92,6 +92,7 @@
 ```
 mingjianaoscluster/
 ├─ 安装调试指南.md          # 安装/调试入口
+├─ ROADMAP.md               # 公开方向与反馈说明（不构成时间承诺）
 ├─ 启动DSH.cmd              # Windows 启动器（双击；窗口＝服务，关窗即停）
 ├─ run.mjs                  # 启动器 Node 实现（等价 pnpm dsh team-poc，自动开面板/处理重启）
 ├─ dsh-whale.ico            # 桌面快捷方式图标
@@ -147,6 +148,7 @@ mingjianaoscluster/
 - [优化版功能报告.md](优化版功能报告.md)：相对原版 DSH 新增的功能清单与验证情况。
 - [协作流程说明.md](docs/协作流程说明.md)：任务看板状态机、跨岗投递与协作流程。
 - [开源MCP工具与Skill建议.md](docs/开源MCP工具与Skill建议.md)：没有内部专用工具集时的开源 MCP 推荐与接入流程。
+- [ROADMAP.md](ROADMAP.md)：公开方向、当前范围与反馈说明（不构成时间承诺）。
 
 ## 许可与上游署名
 
