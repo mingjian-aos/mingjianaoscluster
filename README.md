@@ -1,5 +1,7 @@
 # 明鉴 AOS 多岗位 Agent 集群协作套件
 
+中文 | [English](README.en.md)
+
 **一组模型 KEY，生成「中枢调度 + 常驻多岗」的 Agent 集群。** 本仓库是明鉴 AOS 独立发布的「多岗位集群协作套件」，基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH，MIT）构建，包含完整源码、插件、通用提示词模板与协作流程说明，可单独安装使用。
 
 > **关于明鉴 AOS**：明鉴 AOS 是面向代码智能的 Agent 操作系统（工具总线 · 权限 · 任务 · 长期记忆 · 个人网关，内部模块 M1–M6）；**AOS 本体（网关、工具总线、记忆模块等核心）的代码不在本仓库，本仓库只是其独立公开的集群协作套件，不是 AOS 本体**。完整定位、开放边界与其他公开仓库见 [明鉴 AOS 主页](https://github.com/mingjian-aos)。
@@ -91,6 +93,8 @@
 
 ```
 mingjianaoscluster/
+├─ README.md / README.en.md  # 中英文说明（cluster/scripts/smoke-docs.mjs 做对照自检）
+├─ CHANGELOG.md             # 版本变更记录
 ├─ 安装调试指南.md          # 安装/调试入口
 ├─ ROADMAP.md               # 公开方向与反馈说明（不构成时间承诺）
 ├─ 启动DSH.cmd              # Windows 启动器（双击；窗口＝服务，关窗即停）
@@ -118,6 +122,7 @@ mingjianaoscluster/
 │     ├─ smoke-test.mjs             # 离线端到端链路冒烟（真实插件 + dispatch，无需模型/Key）
 │     ├─ smoke-setup.mjs            # 安装脚本幂等冒烟（临时 DSH_HOME，跑两遍 setup.mjs）
 │     ├─ smoke-model.mjs            # 真实模型最小冒烟（1 主岗 + 1 执行岗）
+│     ├─ smoke-docs.mjs             # 中英 README 对照自检（标题数 / 表格分隔行 / 数字集合 / 相对链接）
 │     └─ create-desktop-shortcut.ps1 # 桌面快捷方式创建
 └─ docs/
    ├─ 协作流程说明.md
@@ -135,10 +140,11 @@ mingjianaoscluster/
   （`@deepseek-ai/dsh-tools` / `dsh-llm` / `dsh-agent`），无其它第三方依赖。
 - 各插件 `test/` 下是离线测试（自带 stub，直接跑无需安装 DSH 依赖）。在各插件目录执行 `pnpm test` 即可跑全套：
   `dsh-team-board`（4 个，含任务板快照注入专项）、`dsh-notes`（1 个）、`dsh-workspace-titles`（1 个）、`dsh-agent-message`（6 个，其中 `test-target-guard.mjs` 由 `scripts.test` 自动加 `--import ./test/stub-register.mjs`）。
-  也可单独 `node test/<name>.mjs`；`dsh-cluster-dispatch` 无独立测试，靠 `node plugins/dsh-cluster-dispatch/bin/dispatch.cjs all` 自检。
+  也可单独 `node test/<name>.mjs`；`dsh-cluster-dispatch`（1 个：`test-dispatch.mjs`，覆盖 ACTIVE 解析 / 空壳过滤 / ticket / `--task` / 解锁）。
 - 集群级冒烟（在仓库根执行）：`node cluster/scripts/smoke-test.mjs` 是离线端到端链路冒烟（真实插件 + dispatch，无需模型/Key）；
   `node cluster/scripts/smoke-setup.mjs` 是安装脚本幂等冒烟（临时 `DSH_HOME` 跑两遍 `setup.mjs`，验证创建/二次 unchanged/占位替换/不覆盖已有模型配置）；
-  `node cluster/scripts/smoke-model.mjs` 是真实模型最小冒烟（出题 + 读任务板 DB 判定，见安装调试指南 §9）。
+  `node cluster/scripts/smoke-model.mjs` 是真实模型最小冒烟（出题 + 读任务板 DB 判定，见安装调试指南 §9）；
+  `node cluster/scripts/smoke-docs.mjs` 是中英 README 对照自检（标题数 / 表格分隔行数 / 数字集合 / 相对链接一致，改了 README 必跑）。
 - 协作机制与工作流的完整说明见 `docs/协作流程说明.md`。
 
 ## 相关仓库与文档
