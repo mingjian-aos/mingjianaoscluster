@@ -6,7 +6,8 @@
     "dsh-agent-message": "link:<REPO>/plugins/dsh-agent-message",
     "dsh-team-board": "link:<REPO>/plugins/dsh-team-board",
     "dsh-notes": "link:<REPO>/plugins/dsh-notes",
-    "dsh-workspace-titles": "link:<REPO>/plugins/dsh-workspace-titles"
+    "dsh-workspace-titles": "link:<REPO>/plugins/dsh-workspace-titles",
+    "dsh-tool-thinking": "link:<REPO>/plugins/dsh-tool-thinking"
   },
   "dsh": {
     "profile": {
@@ -16,7 +17,8 @@
         "dsh-agent-message",
         "dsh-team-board",
         "dsh-notes",
-        "dsh-workspace-titles"
+        "dsh-workspace-titles",
+        "dsh-tool-thinking"
       ]
     }
   }

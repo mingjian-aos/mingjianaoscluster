@@ -21,6 +21,7 @@
 - **共享任务看板 + 审计链**：所有任务以状态机流转（`pending → in_progress → in_review → rejected → completed`），验收人与交付人分离，note 追加不覆盖，打回返工全程留痕，主岗验收通过才归档——每一步可追踪、可验收。
 - **跨岗可靠投递**：dispatch 解析 ACTIVE 会话 + ticket 鉴权 + 空壳会话过滤 + 送达自证，避免派单发给已失效的旧窗口，解决多 Agent 协作里“消息发出去了，对方其实没收到”的痛点。
 - **岗位记忆沉淀**：daily / rootcause / acceptance 三类笔记按岗位沉淀，长周期协作不丢决策与结论；清空上下文时先保存核验，清空后自动注入 AGENTS/SOUL/HANDOFF 与任务板 index 快照并自动激活会话，恢复基线同时避免空壳会话。
+- **按工具自动切换思考档位**：宿主级插件 `dsh-tool-thinking` 在工具执行后自动调整下一步的推理强度——列表／状态类工具关闭思考省 token，常规工具保持标准档，MCP 与未知工具不介入，回合结束或用户新消息后恢复原档。
 - **开箱即用**：8 岗提示词模板 + 中文工作区名 + 桌面快捷方式 + 幂等安装/升级脚本 + 离线链路冒烟与真实模型最小冒烟，装好即可验证整条派单→交付→验收链路。
 
 ## 三种多 Agent 集群架构对比
@@ -75,7 +76,7 @@
 3. **创建 profile**：把 `cluster/profiles/team-poc/` 下模板复制到 `<DSH_HOME>/profiles/team-poc/`
    （`cordis.patch.yml.template` → `cordis.patch.yml`、`package.json.template` → `package.json`，另复制 `cordis.yml`、`pnpm-workspace.yaml`），
    替换 `<REPO>`（**正斜杠**，如 `D:/aoscluster`；JSON 文件里写单反斜杠会导致解析失败），在 profile 目录跑 `pnpm install`
-   （4 个 profile bundle 插件通过 package.json 的 `dsh.profile.bundles` 自动加载；跨岗派单脚本 `dsh-cluster-dispatch` 独立提供）。
+   （5 个 profile bundle 插件通过 package.json 的 `dsh.profile.bundles` 自动加载；跨岗派单脚本 `dsh-cluster-dispatch` 独立提供）。
 4. **配模型端点**：改 `cordis.patch.yml` 的 `llm-pi-ai`（baseURL / Authorization / models）。
 5. **配置角色表**：把 `cluster/config/roles.example.json` 里的 `<REPO>` 换掉后复制到
    `<DSH_HOME>/cluster-roles.json`；设置环境变量 `DSH_CLUSTER_DISPATCH=node <REPO>/plugins/dsh-cluster-dispatch/bin/dispatch.cjs`。
@@ -106,6 +107,7 @@ mingjianaoscluster/
 │  ├─ dsh-notes/            # 工作总结与存档（daily / rootcause / acceptance）
 │  ├─ dsh-agent-message/    # 跨岗位投递 + 会话右键菜单（清空上下文三选项 / 删除会话）
 │  ├─ dsh-workspace-titles/ # 侧边栏工作区中文显示名（读取 cluster/config/workspace-titles.json）
+│  ├─ dsh-tool-thinking/    # 按工具名自动切换思考档位（宿主级；不注册工具）
 │  └─ dsh-cluster-dispatch/ # dispatch.cjs：按岗位解析 ACTIVE 会话、ticket、送达自证
 ├─ cluster/
 │  ├─ prompts/
@@ -138,12 +140,12 @@ mingjianaoscluster/
 - 环境变量：`DSH_HOME`（DSH 主目录，默认 `~/.dsh`）、`DSH_CLUSTER_ROLES`（角色表 JSON 路径）、
   `DSH_CLUSTER_DISPATCH`（插件提示里用到的 dispatch 命令）。
 - 插件依赖：`dsh-team-board`、`dsh-notes`、`dsh-agent-message` 只依赖 node ≥ 22 + DSH 宿主既有包（注意：DSH 本体要求 Node ≥ 24.9.0，见安装调试指南前置条件）
-  （`@deepseek-ai/dsh-tools` / `dsh-llm` / `dsh-agent`），无其它第三方依赖。
+  （`@deepseek-ai/dsh-tools` / `dsh-llm` / `dsh-agent`），无其它第三方依赖。`dsh-tool-thinking` 只用 Node 内置模块（`node:fs` / `node:os` / `node:path`），不依赖宿主包。
 - 各插件 `test/` 下是离线测试（自带 stub，直接跑无需安装 DSH 依赖）。在各插件目录执行 `pnpm test` 即可跑全套：
-  `dsh-team-board`（4 个，含任务板快照注入专项）、`dsh-notes`（1 个）、`dsh-workspace-titles`（1 个）、`dsh-agent-message`（6 个，其中 `test-target-guard.mjs` 由 `scripts.test` 自动加 `--import ./test/stub-register.mjs`）。
+  `dsh-team-board`（4 个，含任务板快照注入专项）、`dsh-notes`（1 个）、`dsh-workspace-titles`（1 个）、`dsh-tool-thinking`（2 个，`node --test` 运行：16 项功能 + 4 项负向对照）、`dsh-agent-message`（6 个，其中 `test-target-guard.mjs` 由 `scripts.test` 自动加 `--import ./test/stub-register.mjs`）。
   也可单独 `node test/<name>.mjs`；`dsh-cluster-dispatch`（1 个：`test-dispatch.mjs`，覆盖 ACTIVE 解析 / 空壳过滤 / ticket / `--task` / 解锁）。
 - 其中 `dsh-agent-message` / `dsh-notes` / `dsh-team-board` 这 3 个插件的测试分两层：逻辑层用自带 stub 必跑；schema 层需要已构建的 `deepseek-harness`（`lib/index.js`，不进仓库）。本机构建过 DSH 就自动跑真实 `defineTool` 校验；干净克隆或 CI 未构建时自动跳过，并在结果末尾注明「schema 校验层已跳过」，不影响整轮通过。
-- 集群级冒烟（在仓库根执行）：`node cluster/scripts/test-all.mjs` 一键跑全部离线测试（下面各插件测试 + 冒烟 + 文档自检，CI 用同一入口，共 16 套）；
+- 集群级冒烟（在仓库根执行）：`node cluster/scripts/test-all.mjs` 一键跑全部离线测试（下面各插件测试 + 冒烟 + 文档自检，CI 用同一入口，共 18 套）；
   `node cluster/scripts/smoke-test.mjs` 是离线端到端链路冒烟（真实插件 + dispatch，无需模型/Key）；
   `node cluster/scripts/smoke-setup.mjs` 是安装脚本幂等冒烟（临时 `DSH_HOME` 跑两遍 `setup.mjs`，验证创建/二次 unchanged/占位替换/不覆盖已有模型配置）；
   `node cluster/scripts/smoke-model.mjs` 是真实模型最小冒烟（出题 + 读任务板 DB 判定，见安装调试指南 §9）；

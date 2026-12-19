@@ -6,7 +6,7 @@
  *   1. 渲染岗位提示词（cluster/prompts/** → agents/）
  *   2. 把 team-poc profile 模板装进 DSH_HOME/profiles/team-poc（替换 <REPO>）
  *   3. 生成 DSH_HOME/cluster-roles.json（替换 <REPO>）
- *   4. 在 profile 目录执行 pnpm install（链接 4 个本地插件）
+ *   4. 在 profile 目录执行 pnpm install（链接 5 个本地插件）
  *   5. 检查（必要时执行）DSH 构建；最后跑一遍离线链路冒烟
  *
  * 幂等约定：

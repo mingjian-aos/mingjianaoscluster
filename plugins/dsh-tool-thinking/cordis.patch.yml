@@ -1,0 +1,62 @@
+# dsh-tool-thinking bundle layer: DSH-native tool-name -> reasoningEffort tier controller.
+# Registers no tools and no UI; installs host-level event listeners only.
+# Table: off 15 / standard 25 / max 0 (MCP tools and MCP-resource tools are not listed -> defer).
+# The table below mirrors DEFAULT_TABLE in lib/index.js (used when no table is configured);
+# edit both together. logPath defaults to <DSH_HOME>/logs/tool-thinking.log (DSH_HOME defaults
+# to ~/.dsh); set config.logPath here only if you want a different location.
+- insert:
+    - id: dsh-tool-thinking
+      name: dsh-tool-thinking
+      config:
+        enabled: true
+        mode: apply
+        tiers: { off: 'off', standard: 'medium', max: 'max' }
+        table:
+          off:
+            # ---- DSH core native ----
+            - job_list
+            - job_kill
+            - todo_write
+            - working_directory
+            - present
+            - ask_user_question
+            - create_goal
+            - update_goal
+            - schedule_create
+            - schedule_edit
+            # ---- DSH-side local plugins ----
+            - add_task
+            - append_note
+            - write_note
+            - send_to_agent
+            - list_agents
+          standard:
+            # ---- DSH core native ----
+            - pwsh
+            - read
+            - read_image
+            - grep
+            - glob
+            - skill
+            - job_output
+            - get_goal
+            - schedule_list
+            - schedule_view
+            # ---- DSH-side local plugins ----
+            - claim_task
+            - submit_task
+            - review_task
+            - freeze_task
+            - unfreeze_task
+            - cancel_task
+            - list_tasks
+            - get_task
+            - get_latest
+            - list_notes
+            - search_notes
+            # ---- original standard ----
+            - write
+            - edit
+            - web_search
+            - web_fetch
+          max: []

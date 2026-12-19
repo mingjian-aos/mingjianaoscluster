@@ -1,0 +1,24 @@
+{
+  "name": "dsh-tool-thinking",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DSH-side tool-name to reasoningEffort tier controller: watches completed DSH-native tool calls and switches the agent model selection for the next step; unknown and MCP tools are deferred.",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "manifestVersion": 1
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "test": "node --test test/tool-thinking.test.mjs test/negative.test.mjs"
+  }
+}

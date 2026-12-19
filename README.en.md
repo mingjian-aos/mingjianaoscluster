@@ -21,6 +21,7 @@ Common multi-agent cluster solutions are wrappers that integrate several downstr
 - **Shared task board + audit trail**: every task moves through a state machine (`pending → in_progress → in_review → rejected → completed`); the reviewer and the deliverer are separate people, notes are appended rather than overwritten, rejections and rework are fully recorded, and only the main role's acceptance archives a task — every step is traceable and verifiable.
 - **Reliable cross-role delivery**: dispatch resolves the ACTIVE session + ticket authentication + shell-session filtering + delivery self-proof, so tasks are not sent to dead old windows. This solves the multi-agent pain point where "the message was sent, but the other side never actually received it".
 - **Role memory that accumulates**: three note kinds (daily / rootcause / acceptance) are kept per role so decisions and conclusions survive long-running collaboration. When clearing the context, the handoff is saved and verified first; after clearing, AGENTS/SOUL/HANDOFF plus a task-board index snapshot are injected automatically and the session is auto-activated, restoring the baseline while avoiding shell sessions.
+- **Per-tool reasoning-effort tiers**: the host-level `dsh-tool-thinking` plugin adjusts the next step's reasoning effort after each tool call — list/status tools turn thinking off to save tokens, regular tools stay at the standard tier, MCP and unknown tools are left alone, and the original level is restored at turn end or on a new user message.
 - **Works out of the box**: 8-role prompt templates + Chinese workspace names + desktop shortcut + idempotent install/upgrade script + offline chain smoke test and real-model minimal smoke test; once installed you can verify the whole dispatch → delivery → acceptance chain.
 
 ## Three multi-agent cluster architectures compared
@@ -75,7 +76,7 @@ There is no absolute winner; it depends on the collaboration pattern and the use
 3. **Create the profile**: copy the templates under `cluster/profiles/team-poc/` to `<DSH_HOME>/profiles/team-poc/`
    (`cordis.patch.yml.template` → `cordis.patch.yml`, `package.json.template` → `package.json`, plus `cordis.yml` and `pnpm-workspace.yaml`),
    replace `<REPO>` (**forward slashes**, e.g. `D:/aoscluster`; a single backslash in JSON files breaks parsing), then run `pnpm install` in the profile directory
-   (the 4 profile bundle plugins load automatically via `dsh.profile.bundles` in package.json; the cross-role dispatch script `dsh-cluster-dispatch` is provided separately).
+   (the 5 profile bundle plugins load automatically via `dsh.profile.bundles` in package.json; the cross-role dispatch script `dsh-cluster-dispatch` is provided separately).
 4. **Configure the model endpoint**: edit `llm-pi-ai` (baseURL / Authorization / models) in `cordis.patch.yml`.
 5. **Configure the role table**: replace `<REPO>` in `cluster/config/roles.example.json`, copy it to
    `<DSH_HOME>/cluster-roles.json`, and set the environment variable `DSH_CLUSTER_DISPATCH=node <REPO>/plugins/dsh-cluster-dispatch/bin/dispatch.cjs`.
@@ -106,6 +107,7 @@ mingjianaoscluster/
 │  ├─ dsh-notes/            # work notes and archive (daily / rootcause / acceptance)
 │  ├─ dsh-agent-message/    # cross-role delivery + session context menu (three clear-context options / delete session)
 │  ├─ dsh-workspace-titles/ # Chinese sidebar display names for workspaces (reads cluster/config/workspace-titles.json)
+│  ├─ dsh-tool-thinking/    # per-tool reasoning-effort tiers (host-level; registers no tools)
 │  └─ dsh-cluster-dispatch/ # dispatch.cjs: resolve the ACTIVE session per role, tickets, delivery self-proof
 ├─ cluster/
 │  ├─ prompts/
@@ -138,12 +140,12 @@ mingjianaoscluster/
 - Environment variables: `DSH_HOME` (DSH home directory, default `~/.dsh`), `DSH_CLUSTER_ROLES` (path to the role-table JSON),
   `DSH_CLUSTER_DISPATCH` (the dispatch command used in plugin hints).
 - Plugin dependencies: `dsh-team-board`, `dsh-notes` and `dsh-agent-message` only need node ≥ 22 plus the packages already present in the DSH host (note: DSH itself requires Node ≥ 24.9.0, see the prerequisites in the install guide)
-  (`@deepseek-ai/dsh-tools` / `dsh-llm` / `dsh-agent`), with no other third-party dependencies.
+  (`@deepseek-ai/dsh-tools` / `dsh-llm` / `dsh-agent`), with no other third-party dependencies. `dsh-tool-thinking` uses only Node built-in modules (`node:fs` / `node:os` / `node:path`) and needs no host packages.
 - Each plugin's `test/` holds offline tests (with their own stubs; run them directly without installing DSH dependencies). Run `pnpm test` in each plugin directory to run the full set:
-  `dsh-team-board` (4, including the task-board snapshot injection suite), `dsh-notes` (1), `dsh-workspace-titles` (1), `dsh-agent-message` (6, of which `test-target-guard.mjs` is automatically given `--import ./test/stub-register.mjs` by `scripts.test`).
+  `dsh-team-board` (4, including the task-board snapshot injection suite), `dsh-notes` (1), `dsh-workspace-titles` (1), `dsh-tool-thinking` (2, run via `node --test`: 16 functional + 4 negative controls), `dsh-agent-message` (6, of which `test-target-guard.mjs` is automatically given `--import ./test/stub-register.mjs` by `scripts.test`).
   You can also run `node test/<name>.mjs` individually; `dsh-cluster-dispatch` (1: `test-dispatch.mjs`, covering ACTIVE resolution / shell filtering / ticket / `--task` / unlock).
 - For 3 plugins (`dsh-agent-message` / `dsh-notes` / `dsh-team-board`) the tests have two layers: the logic layer always runs on built-in stubs; the schema layer needs a built `deepseek-harness` (`lib/index.js`, not committed). If DSH has been built locally, the real `defineTool` check runs automatically; in a clean clone or CI where it is not built, that layer is skipped and marked "schema check layer skipped" in the summary, without failing the run.
-- Cluster-level smoke (run at the repository root): `node cluster/scripts/test-all.mjs` runs all offline tests in one shot (the plugin tests + smoke + docs check below; the same entry point CI uses, 16 suites in total);
+- Cluster-level smoke (run at the repository root): `node cluster/scripts/test-all.mjs` runs all offline tests in one shot (the plugin tests + smoke + docs check below; the same entry point CI uses, 18 suites in total);
   `node cluster/scripts/smoke-test.mjs` is the offline end-to-end chain smoke (real plugins + dispatch, no model/Key needed);
   `node cluster/scripts/smoke-setup.mjs` is the install-script idempotency smoke (runs `setup.mjs` twice against a temp `DSH_HOME`, verifying creation / unchanged on second run / placeholder replacement / no overwrite of existing model config);
   `node cluster/scripts/smoke-model.mjs` is the real-model minimal smoke (sets a task + judges via the task-board DB; see install guide §9);

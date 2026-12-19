@@ -2,6 +2,15 @@
 
 对外可见的版本变化。版本号是本仓发布物编号（`v1.0.x`），**不是**上游 DeepSeek Harness 的版本号；上游基线见 [优化版功能报告.md](优化版功能报告.md) §2.6。
 
+## 未发布（main）
+
+**新增宿主级插件 `dsh-tool-thinking`（与本地 DSH 同步，按仓库通用版适配）**
+
+- 新增 `plugins/dsh-tool-thinking`：按工具名把下一步的 `reasoningEffort` 自动切到对应档位——off 15 个（`todo_write` / `job_list` / `list_agents` / `write_note` / `ask_user_question` 等列表、状态、记录类工具）、standard 25 个（`pwsh` / `read` / `grep` / `glob` / `write` / `edit` / 看板与笔记查询等，映射到 `medium`）、max 暂空；未知工具与任何 MCP 工具整批 `defer` 不干预；回合结束或用户新消息恢复基线。不注册工具、不加 UI；决策日志 JSONL 默认写 `<DSH_HOME>/logs/tool-thinking.log`（本地九岗版硬编码的 `F:/dsh/...` 路径已改为 `DSH_HOME` 推导）。不支持目标档位的模型自动跳过（`effort-unsupported`）。
+- `cluster/profiles/team-poc/package.json.template`：新增 `dsh-tool-thinking` 的 `link:` 依赖与 `dsh.profile.bundles` 项（profile bundle 插件由 4 个增至 5 个）。
+- 新增离线测试 `plugins/dsh-tool-thinking/test/tool-thinking.test.mjs`（16 项）与 `negative.test.mjs`（4 项负向对照），另保留先红对照脚本 `red-baseline.mjs`；`cluster/scripts/test-all.mjs` 支持把额外参数原样排在入口前，一键入口由 16 套增至 18 套。
+- 文档同步：`README.md` / `README.en.md`（功能点、目录树、插件测试说明、测试套数）、`安装调试指南.md`、`优化版功能报告.md`、`docs/协作流程说明.md`。
+
 ## v1.0.1 — 2026-12-19
 
 **清空上下文 → 自动注入恢复策略（与本地 DSH 同步，按仓库通用版适配）**

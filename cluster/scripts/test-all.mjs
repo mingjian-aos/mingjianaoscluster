@@ -2,7 +2,7 @@
 /**
  * test-all.mjs — 一键跑全部离线测试（本机与 CI 共用；不需要 pnpm / 网络 / 模型 Key）
  *
- * 依次执行：5 个插件的离线测试 + 集群冒烟（smoke-test / smoke-setup / smoke-docs）。
+ * 依次执行：6 个插件的离线测试 + 集群冒烟（smoke-test / smoke-setup / smoke-docs）。
  * 任一项退出码非 0 即整轮失败；最后打印汇总。
  *
  * 用法：node cluster/scripts/test-all.mjs [--json]
@@ -16,7 +16,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const REPO = path.resolve(HERE, '..', '..')
 const jsonMode = process.argv.includes('--json')
 
-/** [cwd 相对仓库根, 入口文件, 额外参数[]] */
+/** [cwd 相对仓库根, 入口文件, 额外参数[]]（额外参数原样排在入口文件之前） */
 const CASES = [
   ['plugins/dsh-agent-message', 'test/test-labels.mjs', []],
   ['plugins/dsh-agent-message', 'test/test-origin.mjs', []],
@@ -30,6 +30,8 @@ const CASES = [
   ['plugins/dsh-team-board', 'test/test-submit-append.mjs', []],
   ['plugins/dsh-team-board', 'test/test-board-snapshot.mjs', []],
   ['plugins/dsh-workspace-titles', 'test/test-titles.mjs', []],
+  ['plugins/dsh-tool-thinking', 'test/tool-thinking.test.mjs', ['--test']],
+  ['plugins/dsh-tool-thinking', 'test/negative.test.mjs', ['--test']],
   ['plugins/dsh-cluster-dispatch', 'test/test-dispatch.mjs', []],
   ['.', 'cluster/scripts/smoke-test.mjs', []],
   ['.', 'cluster/scripts/smoke-setup.mjs', []],
@@ -38,9 +40,8 @@ const CASES = [
 
 const results = []
 for (const [cwd, entry, extra] of CASES) {
-  const args = extra.length ? [...extra, entry] : [entry]
-  // --import 必须排在入口脚本之前
-  const argv = extra.length ? ['--import', extra[1], entry] : [entry]
+  // extra 里的参数原样排在入口脚本之前（如 --import ./test/stub-register.mjs、--test）
+  const argv = extra.length ? [...extra, entry] : [entry]
   const started = Date.now()
   const r = spawnSync(process.execPath, argv, { cwd: path.join(REPO, cwd), encoding: 'utf8', timeout: 180_000 })
   const output = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim()
