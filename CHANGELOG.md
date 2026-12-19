@@ -22,6 +22,7 @@
 - 新增英文版 [`README.en.md`](README.en.md)（与中文版逐节对照）；新增 `cluster/scripts/smoke-docs.mjs` 做中英对照自检（标题数 / 表格分隔行数 / 数字集合 / 相对链接）。
 - 新增 `plugins/dsh-cluster-dispatch/test/test-dispatch.mjs`（11 项：ACTIVE 解析、空壳过滤、ticket 校验、`--task` 送达复核、失败锁定与 `--unlock`）。
 - 新增 CI：`.github/workflows/test.yml`（`windows-latest`，Node 24，跑插件离线测试 + 集群冒烟 + 文档自检）。
+- 测试可移植性：`dsh-agent-message` / `dsh-notes` / `dsh-team-board` 的 schema 校验层需要已构建的 `deepseek-harness`（`lib/` 不入库）。未构建（干净克隆 / CI）时自动跳过并注明，逻辑层照常跑；本机构建过 DSH 时仍执行真实 `defineTool` 校验。`test-dispatch.mjs` 单个子进程超时由 20 秒放宽到 60 秒。
 - [优化版功能报告.md](优化版功能报告.md) §2.6 记录上游基线：`deepseek-ai/deepseek-harness` tag `dsh-v0.2.2-rc.1` → commit `66491b05e3f05ad35bcdd4f6cd7ed26041d9e3db`。
 
 ## v1.0.0 — 2026-12-17

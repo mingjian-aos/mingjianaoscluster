@@ -103,7 +103,7 @@ expectThrow(() => tools.search_notes.execute({ query: '' }, execM), '空 query �
 const lim = tools.list_notes.execute({ limit: 999 }, execM)
 check(lim.notes.length <= 50, 'limit 上限 50 生效')
 
-console.log(`\n结果: ${passed} PASS / ${failed} FAIL（含 schema 校验层）`)
+console.log(`\n结果: ${passed} PASS / ${failed} FAIL（${HAS_REAL_TOOLS ? '含 schema 校验层' : 'schema 校验层已跳过：宿主未构建'}）`)
 closeDb()
 for (const f of [SCHEMA_TMP, LOGIC_TMP]) { try { rmSync(f, { force: true }) } catch {} }
 try { rmSync(HOME, { recursive: true, force: true }) } catch {}

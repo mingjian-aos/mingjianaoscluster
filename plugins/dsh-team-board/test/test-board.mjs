@@ -32,7 +32,8 @@ const rawSrc = readFileSync(SRC, 'utf8')
 const REAL_TOOLS_FILE = join(REPO, 'deepseek-harness', 'packages', 'core', 'tools', 'lib', 'index.js')
 const REAL_TOOLS_URL = pathToFileURL(REAL_TOOLS_FILE).href
 const REAL_TMP = join(PLUGIN, 'lib', '_schema_check.tmp.mjs')
-if (!existsSync(REAL_TOOLS_FILE)) {
+const HAS_REAL_TOOLS = existsSync(REAL_TOOLS_FILE)
+if (!HAS_REAL_TOOLS) {
   console.log('  SKIP schema 校验：未找到已构建的 deepseek-harness/packages/core/tools/lib/index.js（构建 DSH 后自动启用）')
 } else {
   const { defineTool: realDefineTool } = await import(REAL_TOOLS_URL)
@@ -221,7 +222,7 @@ tools.submit_task.execute({ taskId: gj.id }, execM)
 const apRev = tools.append_note.execute({ taskId: gj.id, text: '补交说明' }, execM)
 check(apRev.status === 'in_review' && apRev.action_hint === '已提交，等验收', `in_review → action_hint=已提交，等验收（实测 ${apRev.action_hint}）`)
 
-console.log(`\n结果: ${passed} PASS / ${failed} FAIL（另 schema 校验 1 项已通过）`)
+console.log(`\n结果: ${passed} PASS / ${failed} FAIL（另 schema 校验 ${HAS_REAL_TOOLS ? '1 项已通过' : '已跳过：宿主未构建'}）`)
 closeDb()
 for (const f of [TMP, REAL_TMP]) { try { rmSync(f, { force: true }) } catch {} }
 try { rmSync(HOME, { recursive: true, force: true }) } catch {}

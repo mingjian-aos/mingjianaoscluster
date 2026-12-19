@@ -113,7 +113,7 @@ console.log('--- list_agents ---')
 r = tools.list_agents.execute({}, execM)
 check(r.ok === true && r.agents.length === 2, 'list_agents 返回 2 个在线岗')
 
-console.log(`\n结果: ${passed} PASS / ${failed} FAIL（含 schema 校验层）`)
+console.log(`\n结果: ${passed} PASS / ${failed} FAIL（${HAS_REAL_HOST ? '含 schema 校验层' : 'schema 校验层已跳过：宿主未构建'}）`)
 for (const f of [SCHEMA_TMP, LOGIC_TMP]) { try { rmSync(f, { force: true }) } catch {} }
 HOME.cleanup()
 process.exit(failed > 0 ? 1 : 0)
