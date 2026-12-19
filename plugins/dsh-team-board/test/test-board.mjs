@@ -33,7 +33,7 @@ const REAL_TMP = join(PLUGIN, 'lib', '_schema_check.tmp.mjs')
 writeFileSync(REAL_TMP, rawSrc.replace(
   "from '@deepseek-ai/dsh-tools'",
   `from '${REAL_TOOLS_URL}'`
-))
+).replace("import { createUserMessage } from '@deepseek-ai/dsh-llm'", 'const createUserMessage = (x) => x'))
 const schemaMod = await import(pathToFileURL(REAL_TMP).href)
 const schemaTools = []
 const schemaCtx = { tools: { register: (t) => schemaTools.push(t.name) }, on: () => {}, effect: (f) => f() }
@@ -50,6 +50,7 @@ schemaMod.closeDb?.()
 
 // ── 层2：逻辑校验 ──
 let src = rawSrc.replace("import { defineTool } from '@deepseek-ai/dsh-tools'", 'const defineTool = (d) => d')
+  .replace("import { createUserMessage } from '@deepseek-ai/dsh-llm'", 'const createUserMessage = (x) => x')
 writeFileSync(TMP, src)
 
 const { apply, closeDb } = await import(pathToFileURL(TMP).href)
@@ -58,6 +59,7 @@ const tools = {}
 const ctx = {
   agents: { list: () => [], get: () => undefined },
   tools: { register: (t) => { tools[t.name] = t } },
+  on: () => () => {},
 }
 apply(ctx)
 

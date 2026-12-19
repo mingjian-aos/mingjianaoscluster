@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Shared task board for the DSH three-role cluster: add/claim/submit/review/list/get tasks with automatic archive.",
+  "description": "Shared task board for the DSH multi-role cluster: add/claim/submit/review/list/get tasks with automatic archive and index snapshot injection.",
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
@@ -19,6 +19,6 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "test": "node test/test-board.mjs && node test/test-claim-reject-archive.mjs && node test/test-submit-append.mjs"
+    "test": "node test/test-board.mjs && node test/test-claim-reject-archive.mjs && node test/test-submit-append.mjs && node test/test-board-snapshot.mjs"
   }
 }

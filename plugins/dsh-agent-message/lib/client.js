@@ -292,12 +292,7 @@ window.__ModuleLoader__.load({
                   }
                   overlay.close()
                   // reset 成功：前端已通过 api-session/reset 事件自动重拉空历史。
-                  ctx.contextMenus.notify(
-                    result.restoreInjected === false
-                      ? '上下文已清空（恢复提示注入失败，请手动说「恢复上下文」）。'
-                      : '上下文已清空，已注入恢复提示。',
-                    true,
-                  )
+                  ctx.contextMenus.notify('上下文已清空。', true)
                 },
               },
             ]

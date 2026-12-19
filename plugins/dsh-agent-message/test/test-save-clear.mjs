@@ -1,5 +1,5 @@
 /**
- * 离线校验：清空上下文三选项闭环宿主侧逻辑。
+ * 离线校验：清空上下文三选项闭环（t-mxq0c3h0-eiku）宿主侧逻辑。
  * 做法：把 index.js 当逻辑模块装载（stub defineTool/createUserMessage/installModelSelection），
  * 用假 ctx 注入 agents/sessionController/webServer，直接调用 ops 路由 handler，
  * 用一个模拟 agent 在 followup 时写 HANDOFF.md + dsh-notes.db 并发 turn/end 事件。
@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS notes (
   note_date TEXT NOT NULL, title TEXT, content TEXT NOT NULL,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );`
+
+const TOP = '> 🔴 新窗口置顶：第一次阅读本文件；未收到派单前禁止自主执行任何任务，看完输出当前任务看板进度摘要，然后待命。'
 
 const src = readFileSync(SRC, 'utf8')
   .replace("import { defineTool } from '@deepseek-ai/dsh-tools'", 'const defineTool = (d) => d')
@@ -54,7 +56,7 @@ function setup(scenario = {}) {
   db0.close()
   writeFileSync(join(ws, 'HANDOFF.md'), '旧交接（初始）')
   const listeners = new Map()
-  const state = { resetCalls: 0, cancels: 0, followups: [], route: null }
+  const state = { resetCalls: 0, cancels: 0, followups: [], route: null, logs: [] }
   const emit = (event) => {
     for (const fn of [...(listeners.get('session/event') ?? [])]) fn(agent.session, event)
   }
@@ -78,12 +80,12 @@ function setup(scenario = {}) {
     effect(f) { try { f() } catch { /* stub */ } },
     tools: { register() {} },
     webServer: { register(route) { state.route = route.handler } },
-    agents: { get: (id) => (id === agent.id ? agent : undefined), list: () => [agent] },
+    agents: { get: (id) => (id === agent.id && !state.agentGone ? agent : undefined), list: () => (state.agentGone ? [] : [agent]) },
     get: (name) => (name === 'sessionController' ? {
-      reset: async () => { state.resetCalls += 1 },
-      resolveAgent: async (id) => (id === agent.id ? { agent } : { error: new Error('not found') }),
+      reset: async () => { state.resetCalls += 1; if (state.agentGoneAfterReset) state.agentGone = true },
+      resolveAgent: async (id) => (id === agent.id && !state.agentGone ? { agent } : { error: new Error('not found') }),
     } : undefined),
-    logger: { warn() {}, info() {} },
+    logger: { warn(m) { state.logs.push(String(m)) }, info() {} },
   }
   mod.apply(ctx)
   return { root, ws, home, state, agent, emit, cleanup: () => { try { rmSync(root, { recursive: true, force: true }) } catch { /* ignore */ } } }
@@ -108,7 +110,7 @@ async function callOps(env, body) {
   return res
 }
 
-const LIGHT_OK = '做了什么：修复单1\n断在哪：无\n下次第一步：开工单2\n别做什么：不动外部服务'
+const LIGHT_OK = TOP + '\n做了什么：修复单1\n断在哪：无\n下次第一步：开工单2\n别做什么：不动927'
 
 // 1. state 动作：空闲/运行
 {
@@ -121,7 +123,7 @@ const LIGHT_OK = '做了什么：修复单1\n断在哪：无\n下次第一步：
   env.cleanup()
 }
 
-// 2. 轻量保存成功 → 清空 → 注入恢复提示
+// 2. 轻量保存成功 → 清空（恢复通知已废止：不再 followup 恢复提示）
 {
   const env = setup({
     onSaveTurn: ({ ws, home, emit }) => {
@@ -132,21 +134,39 @@ const LIGHT_OK = '做了什么：修复单1\n断在哪：无\n下次第一步：
   })
   const r = await callOps(env, { action: 'clear', sessionId: 'session-test-1', mode: 'light' })
   check(r.statusCode === 200 && r.body.ok === true && r.body.saved === true && r.body.reset === true, '轻量：保存成功 → 清空 ok')
-  check(r.body.restoreInjected === true, '轻量：清空后注入恢复提示 restoreInjected=true')
+  check(r.body.restoreInjected === undefined && r.body.restorePaused === undefined, '轻量：恢复通知已废止（响应无 restoreInjected/restorePaused）')
+  check(r.body.autoActivated === true, '轻量：清空后自动激活 autoActivated=true')
   check(env.state.resetCalls === 1, '轻量：controller.reset 调 1 次')
-  check(env.state.followups.length === 2, '轻量：同一 session 2 次 followup（保存回合 + 恢复提示）')
+  check(env.state.followups.length === 2, '轻量：followup 2 次 = 保存回合 + 清空后自动激活')
+  const act2 = env.state.followups[1]?.content?.[0]?.text ?? ''
+  check(act2.includes('【自动激活】') && act2.includes('第十八条') && act2.includes('待命') && act2.includes('不要调用 list_tasks') && env.state.followups[1]?.source?.kind === 'user', '轻量：第 2 次 followup 是激活指令（自动激活/第十八条/待命/不调 list_tasks，真 user 消息）')
   const p1 = env.state.followups[0]?.content?.[0]?.text ?? ''
-  const p2 = env.state.followups[1]?.content?.[0]?.text ?? ''
   check(p1.includes('write_note') && p1.includes('HANDOFF.md') && p1.includes('300'), '轻量：保存提示含 write_note/HANDOFF/300 字')
   check(p1.includes('轻量') && env.state.followups[0]?.source?.kind === 'user', '轻量：保存回合是真 user 消息')
-  check(['AGENTS.md', 'SOUL.md', 'HANDOFF.md', 'list_tasks'].every(k => p2.includes(k)), '恢复提示含白名单四件 AGENTS/SOUL/HANDOFF/list_tasks')
+  check(p1.includes(TOP), '轻量：保存提示含 HANDOFF 首行置顶句原文')
+  check(!env.state.followups.some((m) => (m?.content?.[0]?.text ?? '').includes('自动恢复')), '轻量：无「自动恢复」通知注入（已废止）')
   check(readFileSync(join(env.ws, 'HANDOFF.md'), 'utf8') === LIGHT_OK, '轻量：HANDOFF.md 内容已覆盖')
+  env.cleanup()
+}
+
+// 2b. 轻量 HANDOFF 缺首行置顶句 → 保存未完成、不清空
+{
+  const env = setup({
+    onSaveTurn: ({ ws, home, emit }) => {
+      writeFileSync(join(ws, 'HANDOFF.md'), '做了什么：x\n断在哪：无\n下次第一步：y\n别做什么：z')
+      writeDaily(home, '轻量总结')
+      setTimeout(() => emit({ type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } }), 5)
+    },
+  })
+  const r = await callOps(env, { action: 'clear', sessionId: 'session-test-1', mode: 'light' })
+  check(r.statusCode === 500 && r.body.ok === false && String(r.body.error).includes('置顶句'), '缺首行置顶句 → 保存未完成(置顶句)')
+  check(env.state.resetCalls === 0 && env.state.followups.length === 1, '缺首行置顶句 → 未清空')
   env.cleanup()
 }
 
 // 3. 重点保存成功（六块）
 {
-  const HEAVY = '【本轮任务项目】t-x 清空三选项\n【进度】已提交待验收\n【任务节点】等验收岗\n【关键决策】宿主侧核验保存\n【用户授权原话】1-2 派单给施工岗\n【别做什么】不重启外部服务'
+  const HEAVY = TOP + '\n【本轮任务项目】t-x 清空三选项\n【进度】已提交待验收\n【任务节点】等加百列\n【关键决策】宿主侧核验保存\n【用户授权原话】1-2派单给米迦勒\n【别做什么】不重启 927'
   const env = setup({
     onSaveTurn: ({ ws, home, emit }) => {
       writeFileSync(join(ws, 'HANDOFF.md'), HEAVY)
@@ -156,7 +176,7 @@ const LIGHT_OK = '做了什么：修复单1\n断在哪：无\n下次第一步：
   })
   const r = await callOps(env, { action: 'clear', sessionId: 'session-test-1', mode: 'heavy' })
   check(r.statusCode === 200 && r.body.ok === true && r.body.saved === true && r.body.reset === true, '重点：六块齐全 → 清空 ok')
-  check(r.body.restoreInjected === true, '重点：清空后注入恢复提示')
+  check(r.body.restoreInjected === undefined && r.body.autoActivated === true && env.state.followups.length === 2, '重点：清空后无恢复提示、自动激活 hi 起一轮')
   check(env.state.followups[0]?.content?.[0]?.text?.includes('六块') || env.state.followups[0]?.content?.[0]?.text?.includes('不限字数'), '重点：保存提示不限字数/六块必含')
   env.cleanup()
 }
@@ -176,18 +196,52 @@ const LIGHT_OK = '做了什么：修复单1\n断在哪：无\n下次第一步：
   env.cleanup()
 }
 
-// 5. 轻量超 300 字 → 不清空
+// 5. 轻量超 300 字 → 降级 warning，不阻断清空（t-mxrohpn7-rbst 新口径）
 {
+  const LONG = TOP + '\n' + '字'.repeat(301)
   const env = setup({
     onSaveTurn: ({ ws, home, emit }) => {
-      writeFileSync(join(ws, 'HANDOFF.md'), '字'.repeat(301))
+      writeFileSync(join(ws, 'HANDOFF.md'), LONG)
       writeDaily(home, '轻量总结')
       setTimeout(() => emit({ type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } }), 5)
     },
   })
   const r = await callOps(env, { action: 'clear', sessionId: 'session-test-1', mode: 'light' })
-  check(r.statusCode === 500 && r.body.ok === false && String(r.body.error).includes('超字数'), '轻量超 300 字 → 失败(超字数)')
-  check(env.state.resetCalls === 0, '轻量超字数 → 未清空')
+  check(r.statusCode === 200 && r.body.ok === true && r.body.saved === true && r.body.reset === true, '轻量超 300 字 → 仍清空 ok（不再 save-unverified）')
+  check(env.state.resetCalls === 1 && r.body.restoreInjected === undefined && r.body.autoActivated === true && env.state.followups.length === 2, '轻量超 300 字 → reset 1 次、无恢复提示、自动激活 hi 起一轮')
+  check(Array.isArray(r.body.warnings) && r.body.warnings.length === 1 && r.body.warnings[0].includes('超字数') && /超字数（(\d+) > 300/.test(r.body.warnings[0]), '轻量超 300 字 → 响应含 warning（超字数 >300）')
+  check((env.state.logs ?? []).some((m) => m.includes('超字数')), '轻量超 300 字 → 日志含 warning')
+  check(readFileSync(join(env.ws, 'HANDOFF.md'), 'utf8') === LONG, '轻量超 300 字 → HANDOFF 正文未被截断（原样）')
+  env.cleanup()
+}
+
+// 5b. 轻量超 300 字 + write_note 未写 → 仍阻断（不清空）
+{
+  const LONG = TOP + '\n' + '字'.repeat(301)
+  const env = setup({
+    onSaveTurn: ({ ws, emit }) => {
+      writeFileSync(join(ws, 'HANDOFF.md'), LONG)
+      setTimeout(() => emit({ type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } }), 5)
+    },
+  })
+  const r = await callOps(env, { action: 'clear', sessionId: 'session-test-1', mode: 'light' })
+  check(r.statusCode === 500 && r.body.ok === false && String(r.body.error).includes('write_note'), '轻量超 300 字但 write_note 未写 → 仍失败(未写入)')
+  check(env.state.resetCalls === 0, '轻量超 300 字但 write_note 未写 → 未清空')
+  check(Array.isArray(r.body.warnings) && r.body.warnings.some((w) => w.includes('超字数')), '失败响应仍带 warning（超字数）')
+  env.cleanup()
+}
+
+// 5c. 轻量超 300 字 + HANDOFF 未覆盖写（只写 note）→ 仍阻断
+{
+  const env = setup({
+    onSaveTurn: ({ home, emit }) => {
+      writeDaily(home, '轻量总结')
+      setTimeout(() => emit({ type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } }), 5)
+    },
+  })
+  const r = await callOps(env, { action: 'clear', sessionId: 'session-test-1', mode: 'light' })
+  check(r.statusCode === 500 && r.body.ok === false && String(r.body.error).includes('未被覆盖写'), '只写 write_note、HANDOFF 未覆盖 → 仍失败(未覆盖)')
+  check(env.state.resetCalls === 0, 'HANDOFF 未覆盖 → 未清空')
   env.cleanup()
 }
 
@@ -247,6 +301,7 @@ const LIGHT_OK = '做了什么：修复单1\n断在哪：无\n下次第一步：
   const env = setup()
   const r = await callOps(env, { action: 'clear', sessionId: 'session-test-1' })
   check(r.statusCode === 200 && r.body.ok === true && r.body.reset === true, '旧 clear（无 mode）→ reset 仍 ok')
+  check(r.body.autoActivated === true && env.state.followups.length === 1 && (env.state.followups[0]?.content?.[0]?.text ?? '').includes('【自动激活】'), '旧 clear → 自动激活指令 1 次')
   check(env.state.resetCalls === 1, '旧 clear → controller.reset 1 次')
   env.cleanup()
 }
@@ -260,6 +315,22 @@ const LIGHT_OK = '做了什么：修复单1\n断在哪：无\n下次第一步：
   check(r2.statusCode === 409 && String(r2.body.error).includes('正在保存'), '在途锁：同会话第二个请求 → 409')
   const r1 = await p1
   check(r1.statusCode === 504, '在途锁：第一个请求按超时收场')
+  env.cleanup()
+}
+
+// 12. 自动激活失败（reset 后找不到 live agent）→ 仍 ok+reset，autoActivated=false 且带错误
+{
+  const env = setup({
+    onSaveTurn: ({ ws, home, emit }) => {
+      writeFileSync(join(ws, 'HANDOFF.md'), LIGHT_OK)
+      writeDaily(home, '轻量总结')
+      setTimeout(() => emit({ type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } }), 5)
+    },
+  })
+  env.state.agentGoneAfterReset = true
+  const r = await callOps(env, { action: 'clear', sessionId: 'session-test-1', mode: 'light' })
+  check(r.statusCode === 200 && r.body.ok === true && r.body.reset === true, '激活失败：清空本身仍 ok（reset=true）')
+  check(r.body.autoActivated === false && String(r.body.autoActivateError ?? '').includes('live agent'), '激活失败：autoActivated=false + autoActivateError')
   env.cleanup()
 }
 

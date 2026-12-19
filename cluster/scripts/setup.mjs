@@ -204,6 +204,11 @@ function main() {
     } else {
       record('模型端点配置检查', 'ok', '已不是占位配置')
     }
+    if (finalPatch.includes('HANDOFF.md')) {
+      record('上下文自动注入配置检查', 'ok', 'instructionFileCandidates 已含 HANDOFF.md')
+    } else {
+      record('上下文自动注入配置检查', 'warning', 'cordis.patch.yml 未发现 HANDOFF.md 注入候选；请按模板给每个岗位 preset 的 instructionFileCandidates 追加 HANDOFF.md（脚本不会覆盖你已改过的模型配置）')
+    }
   } catch (e) {
     record('安装 profile 模板 → profiles/team-poc', 'failed', String(e.message ?? e))
   }

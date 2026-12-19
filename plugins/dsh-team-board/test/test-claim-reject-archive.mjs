@@ -21,11 +21,12 @@ rmSync(HOME, { recursive: true, force: true })
 mkdirSync(`${HOME}/storages`, { recursive: true })
 
 const src = readFileSync(SRC, 'utf8')
-writeFileSync(TMP, src.replace("import { defineTool } from '@deepseek-ai/dsh-tools'", 'const defineTool = (d) => d'))
+writeFileSync(TMP, src.replace("import { defineTool } from '@deepseek-ai/dsh-tools'", 'const defineTool = (d) => d')
+  .replace("import { createUserMessage } from '@deepseek-ai/dsh-llm'", 'const createUserMessage = (x) => x'))
 const { apply, closeDb } = await import(pathToFileURL(TMP).href)
 
 const tools = {}
-apply({ agents: { list: () => [], get: () => undefined }, tools: { register: (t) => { tools[t.name] = t } } })
+apply({ agents: { list: () => [], get: () => undefined }, tools: { register: (t) => { tools[t.name] = t } }, on: () => () => {} })
 
 const A = { agent: { id: 'test-alpha-session' } }
 const B = { agent: { id: 'test-gabriel-session' } }

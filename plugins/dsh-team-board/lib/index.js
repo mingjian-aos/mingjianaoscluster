@@ -35,6 +35,8 @@ import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import { BOARD_SNAPSHOT_KIND, isPostCwd, renderBoardSnapshotText } from './board-snapshot.js'
 
 export const name = 'dsh-team-board'
 export const inject = ['agents', 'tools']
@@ -660,6 +662,50 @@ export function apply(ctx) {
       return { ok: true, where, task: publicTask(task) }
     },
   }))
+
+  // ── 任务板 index 快照注入（清空上下文自动恢复用）──────────────────────────
+  // session 启动（含清空上下文重置日志后）首次进入步骤时注入一次：
+  // 只注入 cluster-roles.json 已登记岗位的 cwd ＋ 非子会话；surface 已有本插件
+  // 注入的消息（source.kind=dsh-team-board）→ 不再重复注入。
+  const snapshotAgents = new WeakSet()
+  ctx.on('agent/pre-step', async ({ agent, signal }, next) => {
+    const decision = await next()
+    if (decision?.kind !== 'enter' || signal?.aborted) return decision
+    try {
+      const header = agent?.session?.header
+      if (header === undefined || header === null) return decision
+      if (!isPostCwd(header.cwd)) return decision
+      if (header.parentSession !== undefined) return decision
+      if (typeof header.delegationDepth === 'number' && header.delegationDepth > 0) return decision
+      if (snapshotAgents.has(agent) || sessionHasBoardSnapshot(agent)) return decision
+      // 先确保库/表/治理列存在（老库首次启动、或刚装好尚无 team-board.db 时也能注入空快照）。
+      getDb()
+      const text = renderBoardSnapshotText(dbPath(), new Date())
+      const message = createUserMessage({
+        content: [{ type: 'text', text }],
+        source: { kind: BOARD_SNAPSHOT_KIND, form: 'snapshot' },
+      })
+      snapshotAgents.add(agent)
+      return { ...decision, messages: [...decision.messages, message] }
+    } catch (error) {
+      try { ctx.logger?.warn?.(`dsh-team-board: board snapshot inject failed: ${String(error?.message ?? error)}`) } catch { /* best effort */ }
+      return decision
+    }
+  })
+}
+
+/** 该 agent 的会话 surface 是否已有任务板快照注入（去重；reset 清空日志后归 false）。 */
+function sessionHasBoardSnapshot(agent) {
+  try {
+    const session = agent?.session
+    const nodes = session?.surface?.nodes
+    if (!Array.isArray(nodes)) return false
+    for (const seq of nodes) {
+      const event = session.eventAt(seq)
+      if (event?.type === 'user/message' && event.data?.source?.kind === BOARD_SNAPSHOT_KIND) return true
+    }
+  } catch { /* 读不到按未注入处理 */ }
+  return false
 }
 
 /** Close the DB handle (host shutdown / tests). */

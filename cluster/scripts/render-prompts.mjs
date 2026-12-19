@@ -33,7 +33,7 @@ for (const role of roles) {
   if (existsSync(soulPath)) writeFileSync(join(dir, 'SOUL.md'), readFileSync(soulPath, 'utf8'), 'utf8')
   const handoff = join(dir, 'HANDOFF.md')
   if (!existsSync(handoff)) {
-    writeFileSync(handoff, `# HANDOFF — ${role}\n\n- 做了什么：\n- 断在哪：\n- 下次第一步：\n- 别做什么：\n`, 'utf8')
+    writeFileSync(handoff, `> 🔴 新窗口置顶：第一次阅读本文件；未收到派单前禁止自主执行任何任务，看完输出当前任务看板进度摘要，然后待命。\n\n# HANDOFF — ${role}\n\n- 做了什么：\n- 断在哪：\n- 下次第一步：\n- 别做什么：\n`, 'utf8')
   }
   console.log('rendered', role, '->', dir)
 }

@@ -388,8 +388,11 @@ async function clearLiveSession(ctx, sessionId) {
 /* ═══════════════════════════════════════════════════════════════════════
  * 清空上下文三选项闭环
  *   轻量保存 / 重点保存 → 同一 session 自发一轮真实保存回合（write_note(daily)
- *   + 覆盖 HANDOFF.md）→ 核验通过才 session/reset 清空 → 自动注入恢复提示
- *   （固定白名单四件：AGENTS / SOUL / HANDOFF / list_tasks）→ 正常回复待命。
+ *   + 覆盖 HANDOFF.md）→ 核验通过才 session/reset 清空。
+ *   恢复上下文由系统自动注入（AGENTS/SOUL/HANDOFF/任务板快照）
+ *   → 清空后不再注入恢复通知；HANDOFF.md 第一行必须原样带置顶句。
+ *   清空后自动发一句激活指令起一轮 → 会话非空壳（turns≥1），
+ *   dispatch 可解析 ACTIVE，不再需要用户手工再说一句激活。
  *   保存失败/超时 → 不清空、报错可重试；退出 = 不动。
  * ═══════════════════════════════════════════════════════════════════════ */
 /** 保存回合超时（毫秒）：超时视为保存失败 → 不清空、可重试。 */
@@ -398,20 +401,29 @@ const SAVE_TURN_TIMEOUT_MS = 180000
 /** 重点保存 HANDOFF 六块必含标题。 */
 const HEAVY_BLOCKS = ['本轮任务项目', '进度', '任务节点', '关键决策', '用户授权原话', '别做什么']
 
+/** HANDOFF.md 第一行固定置顶句：新窗口第一次阅读，未收派单前禁止自主执行任务，看完待命。
+ *  saveAndClear 校验首行必须原样等于本句（缺则保存未完成、不清空）；每次保存回合都要带。 */
+const HANDOFF_TOP_LINE = '> 🔴 新窗口置顶：第一次阅读本文件；未收到派单前禁止自主执行任何任务，看完输出当前任务看板进度摘要，然后待命。'
+
+/** 清空后自动激活消息：只负责起一轮（turn），让会话脱离空壳（turns≥1）。
+ *  上下文（AGENTS/SOUL/HANDOFF）与任务板快照由系统在下一轮自动注入，本条不需要再说恢复词。 */
+const AUTO_ACTIVATE_TEXT = '【自动激活】上下文已清空。按 AGENTS.md 第十八条：直接使用已注入的任务板快照，不要调用 list_tasks；输出当前任务看板进度摘要后待命，不要执行其它任务。'
+
 /** 保存回合提示词：同一 session 内自动发起的一轮真实 agent 回合。 */
 const SAVE_PROMPTS = {
   light: [
     '【清空上下文前保存 · 轻量】',
     '本次是系统在清空上下文前自动发起的保存回合。请只做下面两件事，不要做其它事情：',
     '1. 调用 write_note(kind="daily", content=...)：用你自己的上下文写本轮工作总结（做了什么／进度／踩坑／失误）。',
-    '2. 用文件写入工具整份覆盖写工作盘根目录的 HANDOFF.md（覆盖，不追加），不超过 300 字（不含空白），四块：做了什么／断在哪／下次第一步／别做什么。',
+    '2. 用文件写入工具整份覆盖写工作盘根目录的 HANDOFF.md（覆盖，不追加），不超过 300 字（不含空白）。',
+    `   HANDOFF.md 第一行固定原样写：${HANDOFF_TOP_LINE}（不得删改）；其后四块：做了什么／断在哪／下次第一步／别做什么。`,
     '完成后简短回复「保存完成」。',
   ].join('\n'),
   heavy: [
     '【清空上下文前保存 · 重点】',
     '本次是系统在清空上下文前自动发起的保存回合。请只做下面两件事，不要做其它事情：',
     '1. 调用 write_note(kind="daily", content=...)：用你自己的上下文写本轮工作总结。',
-    '2. 用文件写入工具整份覆盖写工作盘根目录的 HANDOFF.md（覆盖，不追加），不限字数，必须含以下六块（标题原样保留）：',
+    `2. 用文件写入工具整份覆盖写工作盘根目录的 HANDOFF.md（覆盖，不追加），第一行固定原样写：${HANDOFF_TOP_LINE}（不得删改）；不限字数，必须含以下六块（标题原样保留）：`,
     '【本轮任务项目】taskId＋名称',
     '【进度】已提交／待验收／被打回／待重启…',
     '【任务节点】下一步第一步、卡点阻塞、等谁',
@@ -421,16 +433,6 @@ const SAVE_PROMPTS = {
     '完成后简短回复「保存完成」。',
   ].join('\n'),
 }
-
-/** 清空后自动注入的恢复提示（固定白名单四件：AGENTS/SOUL/HANDOFF/list_tasks）。 */
-const RESTORE_PROMPT = [
-  '【上下文已清空 · 自动恢复】请只按固定白名单四件照序恢复上下文：',
-  '① 读本工作盘 AGENTS.md',
-  '② 读本岗 SOUL.md',
-  '③ 读本岗 HANDOFF.md',
-  '④ 调用 list_tasks',
-  '读完只回复结论摘要并待命，不要做其它事。',
-].join('\n')
 
 /** HANDOFF.md 快照（存在性／mtime／size／内容）。 */
 function snapshotHandoff(cwd) {
@@ -487,11 +489,27 @@ function runSaveTurn(ctx, agent, sessionId, text, timeoutMs) {
   })
 }
 
+/** 清空完成后自动发一句激活（起一个真实 turn → 会话不再是空壳，dispatch 可解析 ACTIVE）。 */
+async function activateAfterReset(ctx, controller, sessionId) {
+  try {
+    let restored = ctx.agents.get(sessionId)
+    if (restored === undefined && controller !== undefined && typeof controller.resolveAgent === 'function') {
+      const found = await controller.resolveAgent(sessionId)
+      if (found && found.agent !== undefined) restored = found.agent
+    }
+    if (restored === undefined) throw new Error('reset 后找不到 live agent')
+    restored.followup(createUserMessage({ content: [{ type: 'text', text: AUTO_ACTIVATE_TEXT }], source: { kind: 'user' } }))
+    return { activated: true }
+  } catch (error) {
+    return { activated: false, error: String(error?.message ?? error) }
+  }
+}
+
 /** 每会话在途锁：同一会话同时只允许一个保存-清空请求。 */
 const sessionOpsInFlight = new Set()
 
 /**
- * 保存回合 → 核验 write_note(daily) + 覆盖 HANDOFF → reset 清空 → 注入恢复提示。
+ * 保存回合 → 核验 write_note(daily) + 覆盖 HANDOFF（首行置顶句）→ reset 清空（不再注入恢复提示）。
  * 只有核验全部通过才清空；失败/超时保持原上下文不动。
  */
 async function saveAndClear(ctx, sessionId, mode, home) {
@@ -527,6 +545,7 @@ async function saveAndClear(ctx, sessionId, mode, home) {
     return { ok: false, status: 500, code: 'save-failed', error: `保存回合未正常完成（${String(outcome.reasonKind ?? 'unknown')}），上下文未清空，可重试` }
   }
   const problems = []
+  const warnings = []
   const handoffAfter = snapshotHandoff(cwd)
   if (!handoffAfter.exists) {
     problems.push('HANDOFF.md 不存在')
@@ -537,9 +556,18 @@ async function saveAndClear(ctx, sessionId, mode, home) {
     if (!changed) problems.push('HANDOFF.md 未被覆盖写')
     const content = handoffAfter.content.trim()
     if (content === '') problems.push('HANDOFF.md 为空')
+    const firstLine = content.split(/\r?\n/).find((l) => l.trim() !== '')?.trim() ?? ''
+    if (firstLine !== HANDOFF_TOP_LINE) {
+      problems.push('HANDOFF.md 第一行缺置顶句（新窗口第一次阅读／未收派单前禁止自主执行任务／看完待命）')
+    }
     if (mode === 'light') {
       const n = content.replace(/\s+/g, '').length
-      if (n > 300) problems.push(`轻量 HANDOFF 超字数（${n} > 300 非空白字符）`)
+      if (n > 300) {
+        // 超字数只降级为 warning，不阻断清空；HANDOFF 正文原样保留，不静默截断。
+        const warn = `轻量 HANDOFF 超字数（${n} > 300 非空白字符），已降级为 warning，不阻断清空（正文未截断）`
+        warnings.push(warn)
+        try { ctx.logger?.warn?.(`dsh-agent-message: ${warn}`) } catch { /* 日志可选 */ }
+      }
     } else if (content !== '') {
       for (const block of HEAVY_BLOCKS) {
         if (!content.includes(block)) problems.push(`重点 HANDOFF 缺块「${block}」`)
@@ -553,42 +581,30 @@ async function saveAndClear(ctx, sessionId, mode, home) {
     problems.push('write_note(daily) 未写入／未追加到 dsh-notes.db')
   }
   if (problems.length > 0) {
-    return { ok: false, status: 500, code: 'save-unverified', error: `保存未完成，上下文未清空，可重试：${problems.join('；')}` }
+    return { ok: false, status: 500, code: 'save-unverified', error: `保存未完成，上下文未清空，可重试：${problems.join('；')}`, warnings }
   }
   // 保存已核验通过 → 清空（与旧 clear 同一 session/reset 路径）。
   if (controller === undefined) {
-    return { ok: false, status: 500, error: 'sessionController 不可用，上下文未清空（保存已完成，可重试）' }
+    return { ok: false, status: 500, error: 'sessionController 不可用，上下文未清空（保存已完成，可重试）', warnings }
   }
   try {
     await controller.reset({ sessionId })
   } catch (error) {
     await appendPendingOp(home, { action: 'clear', sessionId, requestedAt: new Date().toISOString() })
     scheduleHostExit()
-    return { ok: true, payload: { ok: true, restart: true, saved: true, message: `保存已成功；清空降级为重启方式：${String(error?.message ?? error)}` } }
+    return { ok: true, payload: { ok: true, restart: true, saved: true, message: `保存已成功；清空降级为重启方式：${String(error?.message ?? error)}`, ...(warnings.length ? { warnings } : {}) } }
   }
-  // 清空后自动注入恢复提示（固定白名单四件）。
-  let restoreInjected = false
-  let restoreError = ''
-  try {
-    let restored = ctx.agents.get(sessionId)
-    if (restored === undefined && typeof controller.resolveAgent === 'function') {
-      const found = await controller.resolveAgent(sessionId)
-      if (found && found.agent !== undefined) restored = found.agent
-    }
-    if (restored === undefined) throw new Error('reset 后找不到 live agent')
-    restored.followup(createUserMessage({ content: [{ type: 'text', text: RESTORE_PROMPT }], source: { kind: 'user' } }))
-    restoreInjected = true
-  } catch (error) {
-    restoreError = String(error?.message ?? error)
-  }
+  // 清空完成：恢复上下文由系统注入，原「自动恢复」通知已废止；自动发一句激活，让会话脱离空壳。
+  const activation = await activateAfterReset(ctx, controller, sessionId)
   return {
     ok: true,
     payload: {
       ok: true,
       reset: true,
       saved: true,
-      restoreInjected,
-      ...(restoreInjected ? {} : { restoreError }),
+      autoActivated: activation.activated,
+      ...(activation.activated ? {} : { autoActivateError: activation.error }),
+      ...(warnings.length ? { warnings } : {}),
       message: '上下文已清空',
     },
   }
@@ -910,7 +926,7 @@ export function apply(ctx) {
       if (action === 'clear') {
         const saveMode = body.mode === 'light' || body.mode === 'heavy' ? body.mode : ''
         if (saveMode !== '') {
-          // 保存回合（同一 session 真实回合）→ 核验 write_note + HANDOFF → 才清空 → 注入恢复提示。
+          // 保存回合（同一 session 真实回合）→ 核验 write_note + HANDOFF → 才清空（恢复提示已废止）。
           if (sessionOpsInFlight.has(sessionId)) {
             respond(res, 409, { ok: false, error: '该会话正在保存/清空中，请稍候' })
             return
@@ -925,6 +941,7 @@ export function apply(ctx) {
                 ok: false,
                 error: result.error,
                 ...(result.code === undefined ? {} : { code: result.code }),
+                ...(Array.isArray(result.warnings) && result.warnings.length ? { warnings: result.warnings } : {}),
               })
             }
           } finally {
@@ -936,7 +953,14 @@ export function apply(ctx) {
           const controller = ctx.get('sessionController')
           if (controller === undefined) throw new Error('sessionController 不可用')
           await controller.reset({ sessionId })
-          respond(res, 200, { ok: true, reset: true, message: '上下文已清空' })
+          const activation = await activateAfterReset(ctx, controller, sessionId)
+          respond(res, 200, {
+            ok: true,
+            reset: true,
+            autoActivated: activation.activated,
+            ...(activation.activated ? {} : { autoActivateError: activation.error }),
+            message: '上下文已清空',
+          })
         } catch (error) {
           // reset 失败时回退到「写待办 + 重启」旧路径，清空仍可用。
           // 串行追加 + 单飞退出（多窗并发不再互相覆盖任务、不再抢 exit）。

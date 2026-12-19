@@ -128,7 +128,7 @@
             name: "@deepseek-ai/dsh-agent-instructions"
             config:
               maxBytes: 131072
-              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md' ]
+              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md', 'HANDOFF.md' ]
 
           - id: time-context
             name: '@deepseek-ai/dsh-time-context'
@@ -187,7 +187,7 @@
             name: "@deepseek-ai/dsh-agent-instructions"
             config:
               maxBytes: 131072
-              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md' ]
+              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md', 'HANDOFF.md' ]
 
           - id: time-context
             name: '@deepseek-ai/dsh-time-context'
@@ -246,7 +246,7 @@
             name: "@deepseek-ai/dsh-agent-instructions"
             config:
               maxBytes: 131072
-              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md' ]
+              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md', 'HANDOFF.md' ]
 
           - id: time-context
             name: '@deepseek-ai/dsh-time-context'
@@ -305,7 +305,7 @@
             name: "@deepseek-ai/dsh-agent-instructions"
             config:
               maxBytes: 131072
-              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md' ]
+              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md', 'HANDOFF.md' ]
 
           - id: time-context
             name: '@deepseek-ai/dsh-time-context'
@@ -364,7 +364,7 @@
             name: "@deepseek-ai/dsh-agent-instructions"
             config:
               maxBytes: 131072
-              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md' ]
+              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md', 'HANDOFF.md' ]
 
           - id: time-context
             name: '@deepseek-ai/dsh-time-context'
@@ -423,7 +423,7 @@
             name: "@deepseek-ai/dsh-agent-instructions"
             config:
               maxBytes: 131072
-              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md' ]
+              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md', 'HANDOFF.md' ]
 
           - id: time-context
             name: '@deepseek-ai/dsh-time-context'
@@ -482,7 +482,7 @@
             name: "@deepseek-ai/dsh-agent-instructions"
             config:
               maxBytes: 131072
-              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md' ]
+              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md', 'HANDOFF.md' ]
 
           - id: time-context
             name: '@deepseek-ai/dsh-time-context'
@@ -541,7 +541,7 @@
             name: "@deepseek-ai/dsh-agent-instructions"
             config:
               maxBytes: 131072
-              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md' ]
+              instructionFileCandidates: [ 'AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md', 'TOOLS.md', 'HANDOFF.md' ]
 
           - id: time-context
             name: '@deepseek-ai/dsh-time-context'
