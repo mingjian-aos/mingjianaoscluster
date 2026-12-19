@@ -123,6 +123,7 @@ mingjianaoscluster/
 │     ├─ smoke-setup.mjs            # install-script idempotency smoke (temp DSH_HOME, runs setup.mjs twice)
 │     ├─ smoke-model.mjs            # real-model minimal smoke (1 dispatcher role + 1 worker role)
 │     ├─ smoke-docs.mjs             # Chinese/English README parity check (headings / table separators / number sets / relative links)
+│     ├─ test-all.mjs               # run all offline tests in one shot (plugin tests + smoke + docs check; same entry point CI uses)
 │     └─ create-desktop-shortcut.ps1 # create the desktop shortcut
 └─ docs/
    ├─ 协作流程说明.md
@@ -141,7 +142,8 @@ mingjianaoscluster/
 - Each plugin's `test/` holds offline tests (with their own stubs; run them directly without installing DSH dependencies). Run `pnpm test` in each plugin directory to run the full set:
   `dsh-team-board` (4, including the task-board snapshot injection suite), `dsh-notes` (1), `dsh-workspace-titles` (1), `dsh-agent-message` (6, of which `test-target-guard.mjs` is automatically given `--import ./test/stub-register.mjs` by `scripts.test`).
   You can also run `node test/<name>.mjs` individually; `dsh-cluster-dispatch` (1: `test-dispatch.mjs`, covering ACTIVE resolution / shell filtering / ticket / `--task` / unlock).
-- Cluster-level smoke (run at the repository root): `node cluster/scripts/smoke-test.mjs` is the offline end-to-end chain smoke (real plugins + dispatch, no model/Key needed);
+- Cluster-level smoke (run at the repository root): `node cluster/scripts/test-all.mjs` runs all offline tests in one shot (the plugin tests + smoke + docs check below; the same entry point CI uses, 16 suites in total);
+  `node cluster/scripts/smoke-test.mjs` is the offline end-to-end chain smoke (real plugins + dispatch, no model/Key needed);
   `node cluster/scripts/smoke-setup.mjs` is the install-script idempotency smoke (runs `setup.mjs` twice against a temp `DSH_HOME`, verifying creation / unchanged on second run / placeholder replacement / no overwrite of existing model config);
   `node cluster/scripts/smoke-model.mjs` is the real-model minimal smoke (sets a task + judges via the task-board DB; see install guide §9);
   `node cluster/scripts/smoke-docs.mjs` is the Chinese/English README parity check (heading counts / table separator rows / number sets / relative links must match; run it whenever a README changes).

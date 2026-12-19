@@ -123,6 +123,7 @@ mingjianaoscluster/
 │     ├─ smoke-setup.mjs            # 安装脚本幂等冒烟（临时 DSH_HOME，跑两遍 setup.mjs）
 │     ├─ smoke-model.mjs            # 真实模型最小冒烟（1 主岗 + 1 执行岗）
 │     ├─ smoke-docs.mjs             # 中英 README 对照自检（标题数 / 表格分隔行 / 数字集合 / 相对链接）
+│     ├─ test-all.mjs               # 一键跑全部离线测试（插件测试 + 冒烟 + 文档自检；CI 同款入口）
 │     └─ create-desktop-shortcut.ps1 # 桌面快捷方式创建
 └─ docs/
    ├─ 协作流程说明.md
@@ -141,7 +142,8 @@ mingjianaoscluster/
 - 各插件 `test/` 下是离线测试（自带 stub，直接跑无需安装 DSH 依赖）。在各插件目录执行 `pnpm test` 即可跑全套：
   `dsh-team-board`（4 个，含任务板快照注入专项）、`dsh-notes`（1 个）、`dsh-workspace-titles`（1 个）、`dsh-agent-message`（6 个，其中 `test-target-guard.mjs` 由 `scripts.test` 自动加 `--import ./test/stub-register.mjs`）。
   也可单独 `node test/<name>.mjs`；`dsh-cluster-dispatch`（1 个：`test-dispatch.mjs`，覆盖 ACTIVE 解析 / 空壳过滤 / ticket / `--task` / 解锁）。
-- 集群级冒烟（在仓库根执行）：`node cluster/scripts/smoke-test.mjs` 是离线端到端链路冒烟（真实插件 + dispatch，无需模型/Key）；
+- 集群级冒烟（在仓库根执行）：`node cluster/scripts/test-all.mjs` 一键跑全部离线测试（下面各插件测试 + 冒烟 + 文档自检，CI 用同一入口，共 16 套）；
+  `node cluster/scripts/smoke-test.mjs` 是离线端到端链路冒烟（真实插件 + dispatch，无需模型/Key）；
   `node cluster/scripts/smoke-setup.mjs` 是安装脚本幂等冒烟（临时 `DSH_HOME` 跑两遍 `setup.mjs`，验证创建/二次 unchanged/占位替换/不覆盖已有模型配置）；
   `node cluster/scripts/smoke-model.mjs` 是真实模型最小冒烟（出题 + 读任务板 DB 判定，见安装调试指南 §9）；
   `node cluster/scripts/smoke-docs.mjs` 是中英 README 对照自检（标题数 / 表格分隔行数 / 数字集合 / 相对链接一致，改了 README 必跑）。
