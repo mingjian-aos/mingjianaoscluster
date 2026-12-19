@@ -1,4 +1,4 @@
-import { writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -20,8 +20,11 @@ process.env.DSH_HOME = HOME.home
 const SRC = join(PLUGIN, 'lib', 'index.js')
 const SCHEMA_TMP = join(PLUGIN, 'lib', '_schema_check.tmp.mjs')
 const LOGIC_TMP = join(PLUGIN, 'lib', '_logic_check.tmp.mjs')
-const REAL_TOOLS = pathToFileURL(join(REPO, 'deepseek-harness', 'packages', 'core', 'tools', 'lib', 'index.js')).href
-const REAL_LLM = pathToFileURL(join(REPO, 'deepseek-harness', 'packages', 'llm', 'llm', 'lib', 'index.js')).href
+const REAL_TOOLS_FILE = join(REPO, 'deepseek-harness', 'packages', 'core', 'tools', 'lib', 'index.js')
+const REAL_LLM_FILE = join(REPO, 'deepseek-harness', 'packages', 'llm', 'llm', 'lib', 'index.js')
+const REAL_TOOLS = pathToFileURL(REAL_TOOLS_FILE).href
+const REAL_LLM = pathToFileURL(REAL_LLM_FILE).href
+const HAS_REAL_HOST = existsSync(REAL_TOOLS_FILE) && existsSync(REAL_LLM_FILE)
 
 const rawSrc = readFileSync(SRC, 'utf8')
 let passed = 0
@@ -42,24 +45,29 @@ const rewriteDeps = (s) => s
   .replace("from '@deepseek-ai/dsh-llm'", `from '${REAL_LLM}'`)
   .replace("from '@deepseek-ai/dsh-agent'", `from '${STUB_AGENT}'`)
 
-// ── 层1：真实 defineTool schema 校验 ──
+// 层1 需要已构建的 deepseek-harness 产物（lib/ 被 .gitignore 忽略，新克隆不存在）：
+// 构建过就跑真实 defineTool 校验；没构建就跳过并明示，层2 逻辑校验照常跑。
 console.log('== schema 校验（真实 defineTool）==')
-writeFileSync(SCHEMA_TMP, rewriteDeps(rawSrc))
-const schemaMod = await import(pathToFileURL(SCHEMA_TMP).href)
-const schemaTools = []
-const schemaCtx = {
-  on: () => {},
-  effect: (f) => { try { f() } catch {} },
-  tools: { register: (t) => schemaTools.push(t.name) },
-  webServer: { register: () => {} },
-  agents: { list: () => [] },
-}
-try {
-  schemaMod.apply(schemaCtx)
-  check(schemaTools.length === 2 && schemaTools.includes('send_to_agent') && schemaTools.includes('list_agents'),
-    `2 工具全部注册（实际 ${schemaTools.length}: ${schemaTools.join(',')}）`)
-} catch (e) {
-  check(false, `schema 编译失败: ${e.message}`)
+if (!HAS_REAL_HOST) {
+  console.log('  SKIP schema 校验：未找到已构建的 deepseek-harness（core/tools、llm 的 lib/index.js；构建 DSH 后自动启用）')
+} else {
+  writeFileSync(SCHEMA_TMP, rewriteDeps(rawSrc))
+  const schemaMod = await import(pathToFileURL(SCHEMA_TMP).href)
+  const schemaTools = []
+  const schemaCtx = {
+    on: () => {},
+    effect: (f) => { try { f() } catch {} },
+    tools: { register: (t) => schemaTools.push(t.name) },
+    webServer: { register: () => {} },
+    agents: { list: () => [] },
+  }
+  try {
+    schemaMod.apply(schemaCtx)
+    check(schemaTools.length === 2 && schemaTools.includes('send_to_agent') && schemaTools.includes('list_agents'),
+      `2 工具全部注册（实际 ${schemaTools.length}: ${schemaTools.join(',')}）`)
+  } catch (e) {
+    check(false, `schema 编译失败: ${e.message}`)
+  }
 }
 
 // ── 层2：忙态闸门逻辑（mock defineTool + createUserMessage）──

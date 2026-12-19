@@ -1,4 +1,4 @@
-import { writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -10,7 +10,9 @@ const SRC = join(PLUGIN, 'lib', 'index.js')
 const SCHEMA_TMP = join(PLUGIN, 'lib', '_schema_check.tmp.mjs')
 const LOGIC_TMP = join(PLUGIN, 'lib', '_logic_check.tmp.mjs')
 const HOME = join(tmpdir(), `dsh-notes-test-${process.pid}`)
-const REAL_TOOLS = pathToFileURL(join(REPO, 'deepseek-harness', 'packages', 'core', 'tools', 'lib', 'index.js')).href
+const REAL_TOOLS_FILE = join(REPO, 'deepseek-harness', 'packages', 'core', 'tools', 'lib', 'index.js')
+const REAL_TOOLS = pathToFileURL(REAL_TOOLS_FILE).href
+const HAS_REAL_TOOLS = existsSync(REAL_TOOLS_FILE)
 
 const rawSrc = readFileSync(SRC, 'utf8')
 
@@ -25,22 +27,26 @@ const expectThrow = (fn, msg) => {
   catch (e) { passed++; console.log('  PASS', msg, '→', e.message) }
 }
 
-// ── 层1：真实 defineTool schema 校验（上次 required:false 血的教训）──
+// 层1 需要已构建的 deepseek-harness 产物（lib/ 被 .gitignore 忽略，新克隆不存在）：
+// 构建过就跑真实 defineTool 校验；没构建就跳过并明示，层2 逻辑校验照常跑。
 console.log('== schema 校验（真实 defineTool）==')
-const { defineTool: realDefineTool } = await import(REAL_TOOLS)
-writeFileSync(SCHEMA_TMP, rawSrc.replace("from '@deepseek-ai/dsh-tools'", `from '${REAL_TOOLS}'`))
-const schemaMod = await import(pathToFileURL(SCHEMA_TMP).href)
-const schemaTools = []
-const schemaCtx = { tools: { register: (t) => schemaTools.push(t.name) }, on: () => {}, effect: (f) => f() }
-try {
-  process.env.DSH_HOME = HOME
-  schemaMod.apply(schemaCtx)
-  check(schemaTools.length === 4 && ['write_note', 'get_latest', 'list_notes', 'search_notes'].every(n => schemaTools.includes(n)),
-    `4 工具全部注册（实际 ${schemaTools.length}: ${schemaTools.join(',')}）`)
-} catch (e) {
-  check(false, `schema 编译失败: ${e.message}`)
+if (!HAS_REAL_TOOLS) {
+  console.log('  SKIP schema 校验：未找到已构建的 deepseek-harness/packages/core/tools/lib/index.js（构建 DSH 后自动启用）')
+} else {
+  writeFileSync(SCHEMA_TMP, rawSrc.replace("from '@deepseek-ai/dsh-tools'", `from '${REAL_TOOLS}'`))
+  const schemaMod = await import(pathToFileURL(SCHEMA_TMP).href)
+  const schemaTools = []
+  const schemaCtx = { tools: { register: (t) => schemaTools.push(t.name) }, on: () => {}, effect: (f) => f() }
+  try {
+    process.env.DSH_HOME = HOME
+    schemaMod.apply(schemaCtx)
+    check(schemaTools.length === 4 && ['write_note', 'get_latest', 'list_notes', 'search_notes'].every(n => schemaTools.includes(n)),
+      `4 工具全部注册（实际 ${schemaTools.length}: ${schemaTools.join(',')}）`)
+  } catch (e) {
+    check(false, `schema 编译失败: ${e.message}`)
+  }
+  schemaMod.closeDb?.()
 }
-schemaMod.closeDb?.()
 
 // ── 层2：逻辑校验（mock defineTool 为 identity）──
 console.log('== 逻辑校验 ==')

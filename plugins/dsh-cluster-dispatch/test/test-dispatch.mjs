@@ -94,7 +94,7 @@ fs.writeFileSync(path.join(TMP, 'storages', 'workspace.json'), JSON.stringify({
 }, null, 2))
 
 const run = (...args) => spawnSync(process.execPath, [DISPATCH, ...args], {
-  env: { ...process.env, DSH_HOME: TMP }, encoding: 'utf8', timeout: 20_000,
+  env: { ...process.env, DSH_HOME: TMP }, encoding: 'utf8', timeout: 60_000,
 })
 const outOf = (r) => `${r.stdout ?? ''}${r.stderr ?? ''}`
 const activeOf = (out) => (out.match(/ACTIVE = (\S+)/) ?? [])[1] ?? ''

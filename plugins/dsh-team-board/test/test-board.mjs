@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -27,26 +27,33 @@ const MAIN = { agent: { id: 'main-core-session' } }
 const rawSrc = readFileSync(SRC, 'utf8')
 
 // ── 层1：真实 defineTool schema 校验（在 deepseek-harness 目录下跑，能解析 @deepseek-ai/dsh-tools）──
-const REAL_TOOLS_URL = pathToFileURL(join(REPO, 'deepseek-harness', 'packages', 'core', 'tools', 'lib', 'index.js')).href
-const { defineTool: realDefineTool } = await import(REAL_TOOLS_URL)
+// 层1 需要已构建的 deepseek-harness 产物（lib/ 被 .gitignore 忽略，新克隆不存在）：
+// 构建过就跑真实 defineTool 校验；没构建就跳过并明示，层2 逻辑校验照常跑。
+const REAL_TOOLS_FILE = join(REPO, 'deepseek-harness', 'packages', 'core', 'tools', 'lib', 'index.js')
+const REAL_TOOLS_URL = pathToFileURL(REAL_TOOLS_FILE).href
 const REAL_TMP = join(PLUGIN, 'lib', '_schema_check.tmp.mjs')
-writeFileSync(REAL_TMP, rawSrc.replace(
-  "from '@deepseek-ai/dsh-tools'",
-  `from '${REAL_TOOLS_URL}'`
-).replace("import { createUserMessage } from '@deepseek-ai/dsh-llm'", 'const createUserMessage = (x) => x'))
-const schemaMod = await import(pathToFileURL(REAL_TMP).href)
-const schemaTools = []
-const schemaCtx = { tools: { register: (t) => schemaTools.push(t.name) }, on: () => {}, effect: (f) => f() }
-try {
-  schemaMod.apply(schemaCtx)
-  if (schemaTools.length !== 10) throw new Error(`期望 10 工具，实际 ${schemaTools.length}`)
-  console.log('  PASS schema 校验：真实 defineTool 编译通过，10 工具全部注册')
-} catch (e) {
-  console.log('  FAIL schema 校验：', e.message)
+if (!existsSync(REAL_TOOLS_FILE)) {
+  console.log('  SKIP schema 校验：未找到已构建的 deepseek-harness/packages/core/tools/lib/index.js（构建 DSH 后自动启用）')
+} else {
+  const { defineTool: realDefineTool } = await import(REAL_TOOLS_URL)
+  writeFileSync(REAL_TMP, rawSrc.replace(
+    "from '@deepseek-ai/dsh-tools'",
+    `from '${REAL_TOOLS_URL}'`
+  ).replace("import { createUserMessage } from '@deepseek-ai/dsh-llm'", 'const createUserMessage = (x) => x'))
+  const schemaMod = await import(pathToFileURL(REAL_TMP).href)
+  const schemaTools = []
+  const schemaCtx = { tools: { register: (t) => schemaTools.push(t.name) }, on: () => {}, effect: (f) => f() }
+  try {
+    schemaMod.apply(schemaCtx)
+    if (schemaTools.length !== 10) throw new Error(`期望 10 工具，实际 ${schemaTools.length}`)
+    console.log('  PASS schema 校验：真实 defineTool 编译通过，10 工具全部注册')
+  } catch (e) {
+    console.log('  FAIL schema 校验：', e.message)
+    schemaMod.closeDb?.()
+    process.exit(1)
+  }
   schemaMod.closeDb?.()
-  process.exit(1)
 }
-schemaMod.closeDb?.()
 
 // ── 层2：逻辑校验 ──
 let src = rawSrc.replace("import { defineTool } from '@deepseek-ai/dsh-tools'", 'const defineTool = (d) => d')
