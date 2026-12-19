@@ -23,6 +23,7 @@
 - 新增 `plugins/dsh-cluster-dispatch/test/test-dispatch.mjs`（11 项：ACTIVE 解析、空壳过滤、ticket 校验、`--task` 送达复核、失败锁定与 `--unlock`）。
 - 新增 CI：`.github/workflows/test.yml`（`windows-latest`，Node 24，跑插件离线测试 + 集群冒烟 + 文档自检）。
 - 测试可移植性：`dsh-agent-message` / `dsh-notes` / `dsh-team-board` 的 schema 校验层需要已构建的 `deepseek-harness`（`lib/` 不入库）。未构建（干净克隆 / CI）时自动跳过并注明，逻辑层照常跑；本机构建过 DSH 时仍执行真实 `defineTool` 校验。`test-dispatch.mjs` 单个子进程超时由 20 秒放宽到 60 秒。
+- `dsh-cluster-dispatch`：退出方式改为设置 `process.exitCode` 后自然退出，不再调用 `process.exit()`，修复 Windows CI 上「无可用会话」「没有匹配到岗位」两条报错路径偶发卡住不退的问题（退出码语义不变）。
 - [优化版功能报告.md](优化版功能报告.md) §2.6 记录上游基线：`deepseek-ai/deepseek-harness` tag `dsh-v0.2.2-rc.1` → commit `66491b05e3f05ad35bcdd4f6cd7ed26041d9e3db`。
 
 ## v1.0.0 — 2026-12-17

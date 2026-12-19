@@ -33,6 +33,17 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const zlib = require('node:zlib')
+const os = require('node:os')
+
+// 退出统一走 quit(code)：抛一个带退出码的哨兵，由下面的 uncaughtException 处理成 process.exitCode，
+// 事件循环自然排空后退出。不用 process.exit()：Windows 下 stdout/stderr 走管道时，紧跟在
+// console.error 后的 process.exit() 偶发卡住不退（GitHub Actions windows-latest 实测
+// 「无可用会话」「没有匹配到岗位」两条报错路径各挂 60s 被父进程超时杀掉）。
+const quit = (code) => { const e = new Error('dispatch-exit'); e.dispatchExit = code; throw e }
+process.on('uncaughtException', (e) => {
+  if (e && typeof e.dispatchExit === 'number') process.exitCode = e.dispatchExit
+  else { console.error(e); process.exitCode = 1 }
+})
 
 const GUARD_PATH = path.join(__dirname, '..', '..', 'dsh-agent-message', 'lib', 'target-guard.cjs')
 let guard
@@ -40,10 +51,9 @@ try {
   guard = require(GUARD_PATH)
 } catch (error) {
   console.error(`dispatch: 找不到共用判定模块 ${GUARD_PATH}（${String(error && error.message)}）→ 修好再派单`)
-  process.exit(64)
+  quit(64)
 }
 
-const os = require('node:os')
 const HOME = guard.resolveHome(process.env.DSH_HOME ?? path.join(os.homedir(), '.dsh'))
 const MAGIC = guard.ZSTD_MAGIC
 
@@ -74,7 +84,7 @@ function main() {
   const waitSec = waitIdx >= 0 ? Number(argv[waitIdx + 1] ?? 0) : 0
   if (!role) {
     console.error('用法: node dispatch.cjs <岗位|all> [--issue-ticket] [--task t-xxxx] [--wait 秒] [--unlock]')
-    process.exit(64)
+    quit(64)
   }
 
   const rows = guard.resolveRoles(HOME)
@@ -87,18 +97,18 @@ function main() {
       if (r.shells.length) console.log('  SHELL  = ' + r.shells.map(fmtShell).join(' | ') + '  ← 空壳，禁发')
       if (r.zombies.length) console.log('  ZOMBIE = ' + r.zombies.join(', ') + '  ← 已删，禁发')
     }
-    process.exit(0)
+    quit(0)
   }
 
   const r = [...rows.values()].find(x => x.role.toLowerCase() === role || x.path.toLowerCase().includes(role))
-  if (!r) { console.error(`没有匹配到岗位「${role}」，可用：${[...rows.values()].map(x => x.role).join(', ')}`); process.exit(2) }
+  if (!r) { console.error(`没有匹配到岗位「${role}」，可用：${[...rows.values()].map(x => x.role).join(', ')}`); quit(2) }
 
   const roleKey = guard.normalizePath(r.path)
 
   if (flags.has('--unlock')) {
     const cleared = guard.clearLock(HOME, roleKey)
     console.log(`[${r.role}]  ${cleared ? '已解除失败锁定（管理员解锁）' : '当前没有失败锁定'}`)
-    process.exit(0)
+    quit(0)
   }
 
   if (!r.active) {
@@ -108,7 +118,7 @@ function main() {
     } else {
       console.error(`[${r.role}] 无可用会话（登记的 id 全部无会话文件）→ 🚫 禁发，报操作员开窗口`)
     }
-    process.exit(2)
+    quit(2)
   }
 
   // 解析成功 = 官方口径已刷新：解除 send_to_agent 留下的失败锁定（换 id 的正规通道）。
@@ -126,21 +136,21 @@ function main() {
       console.log(`TICKET(60s)：${ticket}`)
       console.log(`也可以发：send_to_agent(ticket='${ticket}', text='...')`)
     }
-    process.exit(0)
+    quit(0)
   }
 
   // 送达自证
   const deadline = Date.now() + waitSec * 1000
   for (;;) {
     let text = ''
-    try { text = readSessionText(r.active.info.file) } catch (e) { console.error('读会话失败: ' + e.message); process.exit(3) }
+    try { text = readSessionText(r.active.info.file) } catch (e) { console.error('读会话失败: ' + e.message); quit(3) }
     if (text.includes(taskId)) {
       console.log(`\n✅ 已送达复核：会话内容里存在 ${taskId}`)
-      process.exit(0)
+      quit(0)
     }
     if (Date.now() >= deadline) {
       console.log(`\n❌ 未送达复核：该会话里找不到 ${taskId}（等 ${waitSec}s）→ 按硬门重解析/重发`)
-      process.exit(3)
+      quit(3)
     }
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000)
   }
