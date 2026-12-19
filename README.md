@@ -134,7 +134,7 @@ mingjianaoscluster/
 - 插件依赖：`dsh-team-board`、`dsh-notes`、`dsh-agent-message` 只依赖 node ≥ 22 + DSH 宿主既有包（注意：DSH 本体要求 Node ≥ 24.9.0，见安装调试指南前置条件）
   （`@deepseek-ai/dsh-tools` / `dsh-llm` / `dsh-agent`），无其它第三方依赖。
 - 各插件 `test/` 下是离线测试（自带 stub，直接跑无需安装 DSH 依赖）。在各插件目录执行 `pnpm test` 即可跑全套：
-  `dsh-team-board`（3 个）、`dsh-notes`（1 个）、`dsh-workspace-titles`（1 个）、`dsh-agent-message`（6 个，其中 `test-target-guard.mjs` 由 `scripts.test` 自动加 `--import ./test/stub-register.mjs`）。
+  `dsh-team-board`（4 个，含任务板快照注入专项）、`dsh-notes`（1 个）、`dsh-workspace-titles`（1 个）、`dsh-agent-message`（6 个，其中 `test-target-guard.mjs` 由 `scripts.test` 自动加 `--import ./test/stub-register.mjs`）。
   也可单独 `node test/<name>.mjs`；`dsh-cluster-dispatch` 无独立测试，靠 `node plugins/dsh-cluster-dispatch/bin/dispatch.cjs all` 自检。
 - 集群级冒烟（在仓库根执行）：`node cluster/scripts/smoke-test.mjs` 是离线端到端链路冒烟（真实插件 + dispatch，无需模型/Key）；
   `node cluster/scripts/smoke-setup.mjs` 是安装脚本幂等冒烟（临时 `DSH_HOME` 跑两遍 `setup.mjs`，验证创建/二次 unchanged/占位替换/不覆盖已有模型配置）；
